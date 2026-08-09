@@ -1,0 +1,45 @@
+{
+  "name": "fort-worth-talent-network",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The public FWTX talent network questionnaire.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
+    "build": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
+    "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
+    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@shadcn/react": "^0.3.0",
+    "next": "^16.3.0",
+    "pg": "^8.22.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.51.1",
+    "@cloudflare/workers-types": "^5.20260804.1",
+    "@types/node": "22.19.19",
+    "@types/pg": "^8.20.4",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "@vitejs/plugin-rsc": "^0.5.34",
+    "eslint": "9.39.4",
+    "eslint-config-next": "^16.3.0",
+    "react-server-dom-webpack": "^19.2.8",
+    "typescript": "5.9.3",
+    "vinext": "0.0.50",
+    "vite": "^8.2.1",
+    "wrangler": "^4.120.0"
+  },
+  "type": "module"
+}
