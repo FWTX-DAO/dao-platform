@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useSubscriptionTiers } from "@shared/hooks/useSubscriptions";
 
+const dollars = (cents: number) =>
+  `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
+
 interface PlanSelectorProps {
   selectedTierId: string | null;
   onSelect: (tierId: string | null) => void;
@@ -28,6 +31,19 @@ export function PlanSelector({ selectedTierId, onSelect }: PlanSelectorProps) {
     (t) => t.billingInterval === "year" && t.priceCents > 0,
   );
   const activeTier = interval === "month" ? monthlyTier : annualTier;
+  // Savings come from the configured tier prices, as on the billing page.
+  const yearAtMonthly = monthlyTier ? monthlyTier.priceCents * 12 : 0;
+  const annualSaving =
+    annualTier && yearAtMonthly > annualTier.priceCents
+      ? yearAtMonthly - annualTier.priceCents
+      : 0;
+  const savePercent = annualSaving
+    ? Math.round((annualSaving / yearAtMonthly) * 100)
+    : 0;
+  const monthsFree =
+    annualSaving && monthlyTier
+      ? Math.floor(annualSaving / monthlyTier.priceCents)
+      : 0;
 
   const features = [
     "Full forum participation",
@@ -77,9 +93,11 @@ export function PlanSelector({ selectedTierId, onSelect }: PlanSelectorProps) {
             }`}
           >
             Annual
-            <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase opacity-70">
-              save 18%
-            </span>
+            {savePercent > 0 && (
+              <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase opacity-70">
+                save {savePercent}%
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -113,14 +131,14 @@ export function PlanSelector({ selectedTierId, onSelect }: PlanSelectorProps) {
           </div>
           <div className="mb-4">
             <span className="text-3xl font-bold text-dao-warm tabular-nums">
-              ${interval === "month" ? "5" : "49"}
+              {dollars(activeTier.priceCents)}
             </span>
             <span className="text-dao-cool/60 text-sm ml-1">
               /{interval === "month" ? "mo" : "yr"}
             </span>
-            {interval === "year" && (
+            {interval === "year" && monthsFree > 0 && (
               <span className="ml-2 text-[11px] text-dao-gold/70 bg-dao-gold/10 px-2 py-0.5 rounded-sm">
-                2 months free
+                {monthsFree} {monthsFree === 1 ? "month" : "months"} free
               </span>
             )}
           </div>
