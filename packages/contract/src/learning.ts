@@ -55,9 +55,30 @@ export const lessonDetail = lessonSummary.extend({
   reviewRequired: z.boolean(),
   questions: z.array(quizQuestion),
   passPercent: z.number().nullable(),
-  labStatus: z.enum(["pending", "approved", "changes_requested"]).nullable(),
+  labStatus: z
+    .enum(["pending", "approved", "changes_requested", "submitted"])
+    .nullable(),
   feedback: z.string().nullable(),
 });
 export type CourseSummary = z.infer<typeof courseSummary>;
 export type CourseDetail = z.infer<typeof courseDetail>;
 export type LessonDetail = z.infer<typeof lessonDetail>;
+export const quizResult = z.object({
+  score: z.number().int(),
+  passed: z.boolean(),
+  feedback: z.array(
+    z.object({ id: slug, correct: z.boolean(), explanation: z.string() }),
+  ),
+});
+export const credential = z.object({
+  id: recordId,
+  title: z.string(),
+  course: slug.nullable(),
+  earnedAt: z.string(),
+});
+export const transcript = z.object({
+  credentials: z.array(credential),
+  skills: z.array(z.object({ slug, name: z.string() })),
+  courses: z.array(courseSummary),
+});
+export type Transcript = z.infer<typeof transcript>;

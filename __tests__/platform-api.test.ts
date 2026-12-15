@@ -113,6 +113,7 @@ describe.skipIf(!testUrl)("Worker identity on disposable PostgreSQL", () => {
       memberId,
       active: true,
       memberArea: false,
+      paidTier: false,
     });
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect((await call("/v1/me?memberId=foreign", headers)).status).toBe(400);

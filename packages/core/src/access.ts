@@ -6,6 +6,7 @@ export interface PlatformAccess {
   memberId: string;
   active: boolean;
   memberArea: boolean;
+  paidTier: boolean;
   admin: boolean;
   reviewLearning: boolean;
   permissions: string[];
@@ -48,6 +49,7 @@ export async function getPlatformAccess(
     userId: row.user_id,
     memberId: row.member_id,
     active: row.active,
+    paidTier: row.active && row.paid,
     memberArea: row.active && (row.paid || row.role_level >= 10),
     admin,
     reviewLearning:

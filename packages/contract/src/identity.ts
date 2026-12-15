@@ -7,6 +7,7 @@ export const actorSchema = z.object({
   privyDid: z.string().startsWith("did:privy:"),
   active: z.boolean(),
   memberArea: z.boolean(),
+  paidTier: z.boolean(),
   reviewLearning: z.boolean(),
   admin: z.boolean(),
   permissions: z.array(z.string()),
