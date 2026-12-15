@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, List, Plus } from "lucide-react";
+import { ArrowUp, ArrowDown, Columns3, List, Plus } from "lucide-react";
 import { useAuthReady } from "@hooks/useAuthReady";
 import { usePlatformClient } from "@hooks/usePlatformClient";
 import {
@@ -84,6 +84,22 @@ export function BoardPage({ slug }: { slug: string }) {
       return (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999");
     return Number(a.position) - Number(b.position) || a.id.localeCompare(b.id);
   });
+  const orderedByStatus = Map.groupBy(
+    data.tasks.toSorted(
+      (a, b) =>
+        Number(a.position) - Number(b.position) || a.id.localeCompare(b.id),
+    ),
+    (task) => task.status,
+  );
+  const columnTasks = (status: Task["status"]) =>
+    orderedByStatus.get(status) ?? [];
+  function editable(task: Task) {
+    return (
+      data.board.role !== "viewer" &&
+      task.status !== "done" &&
+      task.status !== "cancelled"
+    );
+  }
   const ownerName = (id: string) =>
     data.members.find((m) => m.id === id)?.name ?? "Former member";
   async function move(
@@ -111,6 +127,18 @@ export function BoardPage({ slug }: { slug: string }) {
       await refresh();
       return;
     }
+    const target = command ? destinations[command] : task.status;
+    const siblings = columnTasks(target).filter((t) => t.id !== task.id);
+    const anchor = siblings.findIndex((t) => t.id === beforeTaskId);
+    const position =
+      anchor < 0
+        ? Number(siblings.at(-1)?.position ?? 0) + 1024
+        : (Number(siblings[anchor]!.position) +
+            Number(
+              siblings[anchor - 1]?.position ??
+                Number(siblings[anchor]!.position) - 2048,
+            )) /
+          2;
     cache.setQueryData<BoardSnapshot>(
       key,
       (old) =>
@@ -120,7 +148,8 @@ export function BoardPage({ slug }: { slug: string }) {
             t.id === task.id
               ? {
                   ...t,
-                  status: command ? destinations[command] : t.status,
+                  status: target,
+                  position: String(position),
                   version: t.version + 1,
                 }
               : t,
@@ -151,15 +180,18 @@ export function BoardPage({ slug }: { slug: string }) {
     }
   }
   async function save(input: CreateTaskInput) {
-    if (editor && editor !== "create") {
-      const { board: _board, requestId: _request, ...changes } = input;
-      await client.work.edit({
-        taskId: editor.id,
-        version: editor.version,
-        changes,
-      });
-    } else await client.work.create(input);
-    await refresh();
+    try {
+      if (editor && editor !== "create") {
+        const { board: _board, requestId: _request, ...changes } = input;
+        await client.work.edit({
+          taskId: editor.id,
+          version: editor.version,
+          changes,
+        });
+      } else await client.work.create(input);
+    } finally {
+      await refresh();
+    }
   }
   function drop(
     e: React.DragEvent,
@@ -188,9 +220,39 @@ export function BoardPage({ slug }: { slug: string }) {
   }
   function controls(task: Task) {
     const commands = availableCommands(task, data.memberId, data.board.role);
+    const siblings = columnTasks(task.status);
+    const index = siblings.findIndex((t) => t.id === task.id);
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        {data.board.role !== "viewer" && (
+        {editable(task) &&
+          (view === "board" || sort === "position") &&
+          siblings.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label={"Move " + task.title + " up"}
+                disabled={index === 0}
+                className="p-1 disabled:opacity-30"
+                onClick={() =>
+                  void move(task, undefined, siblings[index - 1]?.id)
+                }
+              >
+                <ArrowUp size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label={"Move " + task.title + " down"}
+                disabled={index === siblings.length - 1}
+                className="p-1 disabled:opacity-30"
+                onClick={() =>
+                  void move(task, undefined, siblings[index + 2]?.id)
+                }
+              >
+                <ArrowDown size={14} />
+              </button>
+            </>
+          )}
+        {editable(task) && (
           <button
             className="underline decoration-gray-300 underline-offset-2"
             onClick={() => setEditor(task)}
@@ -373,7 +435,7 @@ export function BoardPage({ slug }: { slug: string }) {
                   .map((t) => (
                     <article
                       key={t.id}
-                      draggable={data.board.role !== "viewer"}
+                      draggable={editable(t)}
                       onDragStart={(e) => {
                         dragging.current = t;
                         e.dataTransfer.setData("text/plain", t.id);
