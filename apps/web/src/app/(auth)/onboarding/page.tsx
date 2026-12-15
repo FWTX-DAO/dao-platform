@@ -27,7 +27,6 @@ export default async function OnboardingPage() {
           : (auth.user.username ?? ""),
         firstName: member.firstName ?? "",
         lastName: member.lastName ?? "",
-        email: auth.verifiedEmail ?? "",
         termsAccepted: !!member.termsAcceptedAt,
         phone: member.phone ?? "",
         employer: member.employer ?? "",

@@ -43,7 +43,7 @@ export default function IndustrySelect({
   const isDark = variant === "dark";
 
   const inputClass = isDark
-    ? "w-full px-4 py-2.5 bg-[#1a1f29] border border-[#252b37] rounded-sm text-dao-warm placeholder-dao-cool/40 focus-visible:outline-hidden focus-visible:border-dao-gold/50 focus-visible:ring-1 focus-visible:ring-dao-gold/30 transition pr-10 text-sm"
+    ? "w-full px-4 py-2.5 bg-[#1a1f29] border border-[#252b37] rounded-sm text-dao-warm placeholder-dao-cool/40 focus-visible:outline-hidden focus-visible:border-dao-gold/50 focus-visible:ring-1 focus-visible:ring-dao-gold/30 transition pr-10 text-base md:text-sm"
     : "w-full px-4 py-2.5 border border-gray-300 rounded-lg focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:border-violet-500 transition pr-10 text-sm";
 
   const dropdownClass = isDark

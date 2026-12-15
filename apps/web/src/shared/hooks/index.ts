@@ -8,7 +8,6 @@ export * from "./useForumPosts";
 export * from "./useMeetingNotes";
 export * from "./useMemberDirectory";
 export * from "./useMembers";
-export * from "./useOnboarding";
 export * from "./usePassportStamps";
 export * from "./useProfile";
 export * from "./useProjects";

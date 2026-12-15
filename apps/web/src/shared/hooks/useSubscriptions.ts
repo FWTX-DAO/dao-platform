@@ -75,7 +75,9 @@ const createCheckoutSession = async (
   if (!response.ok)
     throw new Error(`Failed to create checkout: ${response.statusText}`);
   const json = await response.json();
-  return json.data ?? json;
+  const session = json.data ?? json;
+  if (!session.url) throw new Error("Checkout did not return a URL");
+  return session;
 };
 
 const createPortalSession = async (): Promise<{ url: string }> => {
@@ -94,7 +96,7 @@ export const useCreateCheckout = () => {
   return useMutation({
     mutationFn: createCheckoutSession,
     onSuccess: (data) => {
-      if (data.url) window.location.href = data.url;
+      window.location.href = data.url;
     },
   });
 };

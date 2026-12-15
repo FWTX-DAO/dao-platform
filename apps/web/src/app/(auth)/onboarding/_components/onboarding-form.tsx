@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { usePrivy, useLinkAccount } from "@privy-io/react-auth";
+import { useEffect, useState } from "react";
+import { usePrivy } from "@privy-io/react-auth";
 import { AnimatePresence } from "framer-motion";
-import { getAccessToken } from "@privy-io/react-auth";
 import { completeOnboarding } from "@/app/_actions/members";
-import { getPreferredEthWallet } from "@utils/wallet";
+import { useCreateCheckout } from "@hooks/useSubscriptions";
 import IndustrySelect from "@components/IndustrySelect";
 import { PassportCreationReveal } from "@components/passport";
 import type { PassportData } from "@components/passport";
+import { EmailField } from "./email-field";
 import { PlanSelector } from "./plan-selector";
 import { getVerifiedEmail } from "@utils/verified-email";
 import { validateUsernameFormat } from "@utils/onboarding";
@@ -21,7 +21,6 @@ export interface OnboardingFormData {
   username: string;
   firstName: string;
   lastName: string;
-  email: string;
   termsAccepted: boolean;
   employer: string;
   jobTitle: string;
@@ -41,7 +40,6 @@ const INITIAL_FORM: FormData = {
   username: "",
   firstName: "",
   lastName: "",
-  email: "",
   termsAccepted: false,
   employer: "",
   jobTitle: "",
@@ -63,13 +61,12 @@ const AVAILABILITY_OPTIONS = [
   { value: "occasional", label: "Occasional" },
 ];
 
-const inputBase =
-  "w-full px-4 py-2.5 bg-dao-surface border border-dao-border rounded-sm text-dao-warm placeholder-dao-cool/40 focus-visible:outline-hidden focus-visible:border-dao-gold/50 focus-visible:ring-1 focus-visible:ring-dao-gold/30 transition text-sm";
-const inputError =
-  "w-full px-4 py-2.5 bg-dao-surface border border-red-500/50 rounded-sm text-dao-warm placeholder-dao-cool/40 focus-visible:outline-hidden focus-visible:border-red-400 focus-visible:ring-1 focus-visible:ring-red-400/30 transition text-sm";
+// 16px on phones: iOS zooms the page when a smaller field is focused.
+const fieldBase =
+  "w-full px-4 py-2.5 bg-dao-surface border rounded-sm text-dao-warm placeholder-dao-cool/40 focus-visible:outline-hidden focus-visible:ring-1 transition text-base md:text-sm";
+const inputBase = `${fieldBase} border-dao-border focus-visible:border-dao-gold/50 focus-visible:ring-dao-gold/30`;
+const inputError = `${fieldBase} border-red-500/50 focus-visible:border-red-400 focus-visible:ring-red-400/30`;
 const labelBase = "block text-sm text-dao-cool mb-1.5";
-const selectBase =
-  "w-full px-4 py-2.5 bg-dao-surface border border-dao-border rounded-sm text-dao-warm focus-visible:outline-hidden focus-visible:border-dao-gold/50 focus-visible:ring-1 focus-visible:ring-dao-gold/30 transition text-sm";
 
 function getSafeReturnTo(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
@@ -89,46 +86,11 @@ export function OnboardingForm({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { ready, authenticated, user, login, logout } = usePrivy();
+  const { ready, authenticated, user } = usePrivy();
+  const checkout = useCreateCheckout();
   const [referralCode, setReferralCode] = useState(initialReferralCode);
+  // Verified by Privy at sign-in; the server checks it again on submit.
   const verifiedEmail = getVerifiedEmail(user?.linkedAccounts);
-  // The email is typed only in Privy's pop-up; the form shows what Privy verified.
-  const [emailTaken, setEmailTaken] = useState(false);
-  const { linkEmail } = useLinkAccount({
-    onSuccess: () => {
-      setEmailTaken(false);
-      setErrors((previous) => ({ ...previous, email: "" }));
-    },
-    onError: (error) => {
-      // A closed pop-up needs no message, and Privy lets a mistyped code be
-      // entered again inside its pop-up.
-      if (error === "exited_link_flow" || error === "invalid_credentials")
-        return;
-      // The email belongs to another Privy account. Privy offers to move it
-      // here and delete that account; if they decline, offer to sign in there.
-      if (
-        error === "linked_to_another_user" ||
-        error === "account_transfer_required"
-      ) {
-        setEmailTaken(true);
-        setErrors((previous) => ({ ...previous, email: "" }));
-        return;
-      }
-      setErrors((previous) => ({
-        ...previous,
-        email: "We couldn't verify that email. Please try again.",
-      }));
-    },
-  });
-  // That email already owns a Privy account: sign out, then sign in with it so
-  // onboarding continues on that account. Privy's login() is a no-op until the
-  // signed-out state has rendered, so it opens from an effect.
-  const switchToEmail = useRef(false);
-  useEffect(() => {
-    if (!switchToEmail.current || !ready || authenticated) return;
-    switchToEmail.current = false;
-    login({ loginMethods: ["email"] });
-  }, [ready, authenticated, login]);
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<FormData>({
     ...INITIAL_FORM,
@@ -138,7 +100,6 @@ export function OnboardingForm({
   const [globalError, setGlobalError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [showPassportReveal, setShowPassportReveal] = useState(false);
   const [passportData, setPassportData] = useState<PassportData | null>(null);
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null);
   const isCheckInFlow = searchParams.get("intent") === "check-in";
@@ -192,9 +153,6 @@ export function OnboardingForm({
 
   const handleBack = () => setStep((s) => Math.max(s - 1, 0));
 
-  // Shown on the passport; the server syncs the wallet from Privy itself.
-  const privyEthWallet = getPreferredEthWallet(user?.linkedAccounts);
-
   const handlePostOnboarding = () => {
     if (isCheckInFlow) {
       const target = new URL(returnTo, window.location.origin);
@@ -203,34 +161,6 @@ export function OnboardingForm({
       return;
     }
     router.push("/home");
-  };
-
-  // Paid plans go straight to Stripe; the passport shows after payment.
-  const startCheckout = async (tierId: string) => {
-    try {
-      const accessToken = await getAccessToken();
-      const res = await fetch("/api/subscriptions/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ tierId }),
-      });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-        return;
-      }
-      console.error(
-        "[onboarding] Checkout failed:",
-        data.error || "No checkout URL returned",
-      );
-    } catch (err) {
-      console.error("[onboarding] Checkout request failed:", err);
-    }
-    // The profile is saved; billing offers the chosen plan again.
-    router.push(`/billing?plan=${encodeURIComponent(tierId)}&checkout=failed`);
   };
 
   const handleSubmit = async () => {
@@ -262,7 +192,6 @@ export function OnboardingForm({
         city: formData.city.trim() || undefined,
         state: formData.state.trim() || undefined,
         zip: formData.zip.trim() || undefined,
-        walletAddress: privyEthWallet?.address,
         referralCode,
       });
 
@@ -285,7 +214,15 @@ export function OnboardingForm({
         return;
       }
       if (selectedTierId && !isCheckInFlow) {
-        await startCheckout(selectedTierId);
+        // Paid plans go straight to Stripe. The profile is saved, so if checkout
+        // doesn't open, billing offers the chosen plan again.
+        try {
+          await checkout.mutateAsync(selectedTierId);
+        } catch {
+          router.push(
+            `/billing?plan=${encodeURIComponent(selectedTierId)}&checkout=failed`,
+          );
+        }
         return;
       }
       // Free observers see their passport now; paid standing starts after payment.
@@ -303,11 +240,10 @@ export function OnboardingForm({
         civicInterests: formData.civicInterests || null,
         city: formData.city || null,
         state: formData.state || null,
-        walletAddress: privyEthWallet?.address || null,
+        walletAddress: null,
         tierDisplayName: "Observer",
         roleNames: ["guest"],
       });
-      setShowPassportReveal(true);
     } catch (err: any) {
       setGlobalError(err.message || "An error occurred. Please try again.");
       setIsSubmitting(false);
@@ -319,7 +255,7 @@ export function OnboardingForm({
   return (
     <>
       <AnimatePresence>
-        {showPassportReveal && passportData && (
+        {passportData && (
           <PassportCreationReveal
             data={passportData}
             onComplete={handlePostOnboarding}
@@ -446,7 +382,7 @@ export function OnboardingForm({
                         type="text"
                         id="username"
                         name="username"
-                        autoComplete="username"
+                        autoComplete="nickname"
                         value={formData.username}
                         onChange={(e) =>
                           updateField("username", e.target.value)
@@ -510,70 +446,7 @@ export function OnboardingForm({
                       </div>
                     </div>
 
-                    <div>
-                      <p className={labelBase}>
-                        Email <span className="text-dao-gold/70">*</span>
-                      </p>
-                      {verifiedEmail ? (
-                        <div className="flex items-center gap-2 px-4 py-2.5 bg-dao-surface border border-dao-border rounded-sm text-sm text-dao-warm">
-                          <span className="truncate">{verifiedEmail}</span>
-                          <span className="ml-auto shrink-0 text-[10px] tracking-wider uppercase text-dao-gold/60 bg-dao-gold/10 px-2 py-0.5 rounded-sm">
-                            verified
-                          </span>
-                        </div>
-                      ) : emailTaken ? (
-                        <div
-                          role="alert"
-                          className="p-3 bg-dao-gold/10 border border-dao-gold/30 rounded-sm space-y-3"
-                        >
-                          <p className="text-sm text-dao-warm">
-                            That email already has a Fort Worth DAO account.
-                            Sign in with it to finish joining there.
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                switchToEmail.current = true;
-                                void logout();
-                              }}
-                              className="min-h-11 rounded-sm bg-dao-gold px-4 py-2 text-sm font-semibold text-dao-charcoal hover:bg-dao-gold-light focus-visible:outline-2 focus-visible:outline-dao-gold"
-                            >
-                              Sign in with that email
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => linkEmail()}
-                              className="min-h-11 rounded-sm border border-dao-border px-4 py-2 text-sm text-dao-cool hover:text-dao-warm focus-visible:outline-2 focus-visible:outline-dao-gold"
-                            >
-                              Use a different email
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => linkEmail()}
-                            className={`min-h-11 w-full rounded-sm border px-4 py-2.5 text-sm font-semibold text-dao-gold focus-visible:outline-2 focus-visible:outline-dao-gold ${
-                              errors.email
-                                ? "border-red-500/50"
-                                : "border-dao-gold/50"
-                            }`}
-                          >
-                            Add your email
-                          </button>
-                          <p className="mt-2 text-xs text-dao-cool">
-                            We&apos;ll send a 6-digit code to confirm it.
-                          </p>
-                        </>
-                      )}
-                      {errors.email && !verifiedEmail && !emailTaken && (
-                        <p className="mt-1 text-xs text-red-400">
-                          {errors.email}
-                        </p>
-                      )}
-                    </div>
+                    <EmailField email={verifiedEmail} error={errors.email} />
                     {!isProfileRepair && (
                       <div>
                         <label htmlFor="referral-code" className={labelBase}>
@@ -718,7 +591,7 @@ export function OnboardingForm({
                         onChange={(e) =>
                           updateField("availability", e.target.value)
                         }
-                        className={selectBase}
+                        className={inputBase}
                       >
                         {AVAILABILITY_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>

@@ -20,9 +20,13 @@ The member's existing subscription-created bonus remains separate from the invit
 
 ## Privy email enforcement
 
-Reviewed installed versions: `@privy-io/react-auth` 3.51.0 and `@privy-io/node` 0.36.0. Production already has email authentication/linking enabled. Its allowed origin remains `https://dao.fwtx.city`; no localhost origin is needed for server API operations or fixture tests.
+Production already has email authentication/linking enabled. Its allowed origin remains `https://dao.fwtx.city`; no localhost origin is needed for server API operations or fixture tests.
 
-The client links and verifies an email using Privy's `useLinkAccount().linkEmail()`. The server reads Privy's current linked-account record and accepts only verified email accounts or verified Google/Apple accounts with email. Client form values and access-token email claims are not proof of ownership. Onboarding refuses missing or mismatched email before writing completion state. Both layouts use the same completion predicate, preventing redirect loops. Existing completed members without a matching provider email get a one-step profile repair flow; their profile fields and membership are preserved.
+New members sign in with an emailed code, so onboarding shows the address Privy already verified and never asks for it again. Members who joined with a wallet can still sign in with it but cannot create an account that way. If their account has no email, onboarding asks once, through Privy's `useLinkAccount().linkEmail()`. Privy allows one email per account, so never offer `linkEmail()` to someone who has one: it fails with `cannot_link_more_of_type` and no pop-up.
+
+The two Privy SDKs describe a verified account differently. `@privy-io/node` returns `verified_at`; `@privy-io/react-auth` returns `firstVerifiedAt` and `latestVerifiedAt`. `getVerifiedEmail` reads both. From October 26 to December 15, 2026 it missed the browser fields, so onboarding could not see anyone's verified email.
+
+The server reads Privy's current linked-account record and accepts only verified email accounts or verified Google/Apple accounts with email. Client form values and access-token email claims are not proof of ownership. Onboarding refuses missing or mismatched email before writing completion state. Both layouts use the same completion predicate, preventing redirect loops. Existing completed members without a matching provider email get a one-step profile repair flow; their profile fields and membership are preserved.
 
 There is no mandatory-email switch in the installed provider configuration. Enabling email authentication makes verification available; the application completion guard makes it mandatory while retaining wallet login. Relevant documentation: [Privy account linking](https://docs.privy.io/user-management/users/linking-accounts), [login methods](https://docs.privy.io/basics/get-started/dashboard/configure-login-methods), [Stripe subscription webhooks](https://docs.stripe.com/billing/subscriptions/webhooks).
 
