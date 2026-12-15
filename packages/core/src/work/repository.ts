@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import {
   enrollments,
+  passportStamps,
+  stampReversals,
   memberSkills,
   skills,
   taskLeases,
@@ -326,8 +328,18 @@ export class WorkRepository {
       await this.tx
         .select({ id: enrollments.courseId })
         .from(enrollments)
+        .innerJoin(
+          passportStamps,
+          and(
+            eq(passportStamps.memberId, enrollments.memberId),
+            eq(passportStamps.eventType, "course"),
+            eq(passportStamps.sourceKey, `course:${courseId}:${memberId}:done`),
+          ),
+        )
+        .leftJoin(stampReversals, eq(stampReversals.stampId, passportStamps.id))
         .where(
           and(
+            isNull(stampReversals.stampId),
             eq(enrollments.courseId, courseId),
             eq(enrollments.memberId, memberId),
             sql`${enrollments.completedAt} is not null`,
@@ -341,17 +353,15 @@ export class WorkRepository {
     decision: "approved" | "changes_requested",
     feedback?: string,
   ) {
-    await this.tx
-      .insert(taskReviews)
-      .values({
-        id: generateId(),
-        taskId: task.id,
-        version: task.version,
-        ownerMemberId: task.ownerMemberId,
-        reviewerMemberId,
-        decision,
-        feedback,
-      });
+    await this.tx.insert(taskReviews).values({
+      id: generateId(),
+      taskId: task.id,
+      version: task.version,
+      ownerMemberId: task.ownerMemberId,
+      reviewerMemberId,
+      decision,
+      feedback,
+    });
   }
   async awardCompletion(task: StoredTask, reviewer: string) {
     // Taking both member locks in ID order also serializes approvals across boards.

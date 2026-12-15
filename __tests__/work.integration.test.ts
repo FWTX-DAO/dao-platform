@@ -225,11 +225,29 @@ describe.skipIf(!baseUrl)("Work boards", () => {
         command: "claim",
       }),
     ).rejects.toThrow("Complete the required course");
-    for (const recipient of [alice, bob])
+    for (const recipient of [stewardId, alice, bob]) {
       await fixture.pool.query(
         "insert into learn.enrollments(course_id,member_id,completed_at) values($1,$2,now())",
         [courseId, recipient],
       );
+      const stampId = generateId();
+      await fixture.pool.query(
+        "insert into passport_stamps(id,member_id,source_key,event_name,event_type,points_awarded) values($1,$2,$3,'Course','course',0)",
+        [stampId, recipient, "course:" + courseId + ":" + recipient + ":done"],
+      );
+      if (recipient === stewardId)
+        await fixture.pool.query(
+          "insert into stamp_reversals(stamp_id,reviewer_member_id,reason) values($1,$2,'Revoked')",
+          [stampId, alice],
+        );
+    }
+    await expect(
+      steward.transition({
+        taskId: gated.id,
+        version: open.version,
+        command: "start",
+      }),
+    ).rejects.toThrow("Complete the required course");
     const racers = [
       contributor,
       new WorkService(fixture.db, { memberId: bob }),
