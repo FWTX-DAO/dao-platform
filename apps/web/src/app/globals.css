@@ -98,4 +98,11 @@
     font-family: 'Adelle Sans', system-ui, -apple-system, sans-serif;
     background-color: #0f1b33;
   }
+
+  /* Inside the app shell the navbar is pinned; stop the page from
+     rubber-banding past its edges and dragging the header along. */
+  html:has([data-app-shell]),
+  html:has([data-app-shell]) body {
+    overscroll-behavior-y: none;
+  }
 }

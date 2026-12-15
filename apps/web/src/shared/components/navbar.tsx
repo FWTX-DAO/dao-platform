@@ -8,7 +8,7 @@ function Navbar() {
   const { toggle, isOpen } = useSidebar();
 
   return (
-    <nav className="bg-dao-dark border-b border-dao-border sticky top-0 z-50 shadow-lg">
+    <nav className="bg-dao-dark border-b border-dao-border fixed inset-x-0 top-0 z-50 shadow-lg">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Left side: Hamburger Menu + Logo */}

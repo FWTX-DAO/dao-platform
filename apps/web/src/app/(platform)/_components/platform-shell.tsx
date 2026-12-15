@@ -17,7 +17,7 @@ export function PlatformShell({
   const { isOpen } = useSidebar();
 
   return (
-    <div className="min-h-screen bg-dao-cream">
+    <div data-app-shell className="min-h-screen bg-dao-cream">
       <a
         href="#main-content"
         className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:z-50 focus-visible:top-4 focus-visible:left-4 focus-visible:px-4 focus-visible:py-2 focus-visible:bg-white focus-visible:text-gray-900 focus-visible:rounded-md focus-visible:shadow-lg focus-visible:ring-2 focus-visible:ring-violet-500"
@@ -25,6 +25,8 @@ export function PlatformShell({
         Skip to main content
       </a>
       <Navbar />
+      {/* Reserves the pinned navbar's height (h-16 plus its 1px border). */}
+      <div aria-hidden className="h-[65px]" />
       <Sidebar {...access} />
       <main
         id="main-content"
