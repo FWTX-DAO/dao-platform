@@ -1,3 +1,5 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { queueTaskNotice } from "@core/agents/updates";
 import { memberAreaPredicate } from "@core/work/member-eligibility";
 import type { Pool, PoolClient } from "pg";
 import { generateId } from "@utils/id-generator";
@@ -55,6 +57,8 @@ async function recoverLeases(client: PoolClient) {
   JOIN work.tasks t ON t.id=l.task_id JOIN agents.api_keys k ON k.id=l.key_id
   WHERE l.released_at IS NULL AND (l.expires_at<=now() OR k.expires_at<=now() OR k.revoked_at IS NOT NULL)
   ORDER BY t.board_id,t.id LIMIT 200`);
+  // The supplied client already has an open, fenced outbox transaction.
+  const tx = drizzle(client);
   for (const lease of candidates.rows) {
     await client.query("SELECT 1 FROM work.boards WHERE id=$1 FOR UPDATE", [
       lease.board_id,
@@ -78,6 +82,7 @@ async function recoverLeases(client: PoolClient) {
      SELECT $1,event_sequence,$2,'task.lease_expired',jsonb_build_object('version',$3::int,'from','in_progress','to','ready') FROM bump`,
       [lease.board_id, lease.task_id, released.rows[0].version],
     );
+    await queueTaskNotice(tx, lease.board_id, lease.task_id);
   }
   return candidates.rowCount ?? 0;
 }

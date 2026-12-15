@@ -195,7 +195,6 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
       });
     });
     await perform({ kind: "leases.recover", payload: {} });
-    await perform({ kind: "leases.recover", payload: {} });
     expect(
       (
         await fixture.pool.query(
@@ -214,21 +213,20 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
     ).toEqual([{ kind: "task.lease_expired" }]);
   });
   test("signs configured public notifications and rejects private DNS results", async () => {
-    const id = generateId(),
-      eventKey = generateId(),
-      pepper = "test-pepper",
-      payload = { kind: "released", boardId, taskId };
-    await fixture.pool.query(
-      "insert into agents.notifications(id,key_id,event_key,payload) values($1,$2,$3,$4)",
-      [id, keyId, eventKey, payload],
+    const pepper = "test-pepper";
+    const notices = await fixture.pool.query(
+      "select event_key,payload from agents.notifications where key_id=$1",
+      [keyId],
     );
-    await fixture.db.transaction((tx) =>
-      enqueueJob(tx, {
-        kind: "agents.notify",
-        sourceKey: "notify:" + eventKey,
-        payload: { keyId, notificationId: id },
-      }),
-    );
+    expect(notices.rowCount).toBe(1);
+    const { event_key: eventKey, payload } = notices.rows[0];
+    expect(payload).toMatchObject({
+      boardId,
+      taskId,
+      kind: "task.lease_expired",
+      status: "ready",
+      version: 2,
+    });
     const lease = await claim(jobs);
     let delivered = 0;
     const send = async (url: URL, options: RequestInit) => {
@@ -262,6 +260,15 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
       await executeClaim(jobs, lease!, { courses: [], pepper, send }),
     ).toBe(false);
     expect(delivered).toBe(1);
+    await perform({ kind: "leases.recover", payload: {} });
+    expect(
+      (
+        await fixture.pool.query(
+          "select 1 from agents.notifications where key_id=$1",
+          [keyId],
+        )
+      ).rowCount,
+    ).toBe(1);
     await expect(
       publicDestination("https://hooks.fwtx.city/", async () =>
         Response.json({
