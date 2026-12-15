@@ -15,7 +15,7 @@ mock.module("@services/subscriptions", () => ({
     },
   },
 }));
-const { POST } = await import("../src/app/api/webhooks/stripe/route");
+const { POST } = await import("@/app/api/webhooks/stripe/route");
 const stripe = new Stripe("sk_test_local_fixture");
 const payload = JSON.stringify({
   id: "evt_fixture",

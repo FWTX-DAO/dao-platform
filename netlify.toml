@@ -1,6 +1,6 @@
 [build]
   command = "bun install --frozen-lockfile && bun run build"
-  publish = ".next"
+  publish = "apps/web/.next"
 
 [build.environment]
   NODE_VERSION = "24.22.1"

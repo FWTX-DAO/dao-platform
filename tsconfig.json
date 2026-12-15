@@ -15,25 +15,38 @@
     "module": "esnext",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
     "noImplicitReturns": false,
     "noPropertyAccessFromIndexSignature": false,
     "exactOptionalPropertyTypes": false,
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"],
-      "@app/*": ["./src/app/*"],
-      "@actions/*": ["./src/app/_actions/*"],
-      "@services/*": ["./src/app/_services/*"],
-      "@core/*": ["./src/core/*"],
-      "@shared/*": ["./src/shared/*"],
-      "@components/*": ["./src/shared/components/*"],
-      "@hooks/*": ["./src/shared/hooks/*"],
-      "@utils/*": ["./src/shared/utils/*"],
-      "@types/*": ["./src/shared/types/*"]
+      "@/*": ["./apps/web/src/*"],
+      "@app/*": ["./apps/web/src/app/*"],
+      "@actions/*": ["./apps/web/src/app/_actions/*"],
+      "@services/*": ["./packages/core/src/services/*"],
+      "@core/*": ["./packages/core/src/*"],
+      "@shared/*": ["./packages/shared/src/*", "./apps/web/src/shared/*"],
+      "@components/*": ["./apps/web/src/shared/components/*"],
+      "@hooks/*": ["./apps/web/src/shared/hooks/*"],
+      "@utils/*": ["./packages/shared/src/utils/*"],
+      "@types/*": ["./packages/shared/src/types/*"],
+      "@core/database": ["./packages/db/src/index.ts"],
+      "@core/database/*": ["./packages/db/src/*"],
+      "@/core/database": ["./packages/db/src/index.ts"],
+      "@/core/database/*": ["./packages/db/src/*"],
+      "@/core/*": ["./packages/core/src/*"],
+      "@/shared/*": ["./packages/shared/src/*", "./apps/web/src/shared/*"],
+      "@/app/_services/*": ["./packages/core/src/services/*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
-  "exclude": ["node_modules"]
+  "include": [
+    "__tests__/**/*.ts",
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "packages/**/*.ts",
+    "drizzle.config.ts"
+  ],
+  "exclude": ["**/node_modules", "**/.next", "**/.netlify", "**/.wrangler"]
 }

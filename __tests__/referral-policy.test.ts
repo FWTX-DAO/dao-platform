@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import type Stripe from "stripe";
-import { getVerifiedEmail } from "../src/shared/utils/verified-email";
+import { getVerifiedEmail } from "@utils/verified-email";
 import {
   hasCompletedOnboarding,
   validateUsernameFormat,
-} from "../src/shared/utils/onboarding";
+} from "@utils/onboarding";
 import {
   membershipReferralPoints,
   normalizeReferralCode,
   referralLandingUrl,
-} from "../src/shared/utils/referrals";
-import { referralInvoiceAmount } from "../src/app/_services/subscriptions/services/referral-invoice";
-import { databaseConnectionOptions } from "../src/core/database/connection-options";
+} from "@utils/referrals";
+import { referralInvoiceAmount } from "@services/subscriptions/services/referral-invoice";
+import { databaseConnectionOptions } from "@core/database/connection-options";
 
 describe("verified onboarding identity", () => {
   test("reserves every user_ prefix, including mixed case and nonstandard suffixes", () => {

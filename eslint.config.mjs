@@ -2,6 +2,8 @@ import coreWebVitals from "eslint-config-next/core-web-vitals";
 
 const eslintConfig = [
   ...coreWebVitals,
+  { ignores: ["**/.next/**", "**/.netlify/**", "**/.wrangler/**", "**/next-env.d.ts"] },
+  { settings: { next: { rootDir: "apps/web/" } } },
   {
     rules: {
       // Pre-existing patterns: hydration-safe date formatting, effect-based data loading

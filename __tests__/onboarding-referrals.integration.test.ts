@@ -8,18 +8,18 @@ import {
 } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import type Stripe from "stripe";
-import { generateId } from "../src/shared/utils/id-generator";
+import { generateId } from "@utils/id-generator";
 
 const testUrl = process.env.DAO_TEST_DATABASE_URL;
 
 describe.skipIf(!testUrl)(
   "onboarding and referral PostgreSQL transactions",
   () => {
-    let store: typeof import("../src/core/database");
-    let queries: typeof import("../src/core/database/queries/users");
-    let onboarding: typeof import("../src/app/_services/members/services/onboarding.service");
-    let invoiceService: typeof import("../src/app/_services/subscriptions/services/membership-invoice.service");
-    let referrals: typeof import("../src/app/_services/referrals");
+    let store: typeof import("@core/database");
+    let queries: typeof import("@core/database/queries/users");
+    let onboarding: typeof import("@services/members/services/onboarding.service");
+    let invoiceService: typeof import("@services/subscriptions/services/membership-invoice.service");
+    let referrals: typeof import("@services/referrals");
     let monthlyTierId: string;
     let annualTierId: string;
 
@@ -37,13 +37,13 @@ describe.skipIf(!testUrl)(
       process.env.DATABASE_URL = testUrl;
       process.env.STRIPE_PRICE_MONTHLY = "price_month_fixture";
       process.env.STRIPE_PRICE_ANNUAL = "price_year_fixture";
-      store = await import("../src/core/database");
-      queries = await import("../src/core/database/queries/users");
+      store = await import("@core/database");
+      queries = await import("@core/database/queries/users");
       onboarding =
-        await import("../src/app/_services/members/services/onboarding.service");
+        await import("@services/members/services/onboarding.service");
       invoiceService =
-        await import("../src/app/_services/subscriptions/services/membership-invoice.service");
-      referrals = await import("../src/app/_services/referrals");
+        await import("@services/subscriptions/services/membership-invoice.service");
+      referrals = await import("@services/referrals");
     });
 
     beforeEach(async () => {

@@ -4,14 +4,14 @@ import {
   normalizeTalentListParams,
   talentFiltersToSearchParams,
   talentQueryFromSearchParams,
-} from "../src/app/_services/talent/services/talent-query";
+} from "@services/talent/services/talent-query";
 import {
   TALENT_MAX_PAGE_SIZE,
   TALENT_MAX_SEARCH_LENGTH,
   TALENT_PAGE_SIZE,
   type TalentListParams,
-} from "../src/app/_services/talent/types";
-import { escapeCsvCell, toCsv } from "../src/shared/utils/csv";
+} from "@services/talent/types";
+import { escapeCsvCell, toCsv } from "@utils/csv";
 
 const untrusted = (params: Record<string, unknown>) =>
   params as unknown as TalentListParams;

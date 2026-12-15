@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import {
   getPreferredEthWallet,
   getPreferredEthWalletFromAccounts,
-} from "../src/shared/utils/wallet";
+} from "@utils/wallet";
 
 const appId = "clfixture000000000000000000000";
 const userId = "did:privy:fixture-user";
@@ -116,9 +116,9 @@ async function token(overrides: Record<string, unknown> = {}) {
   return `${unsigned}.${Buffer.from(signature).toString("base64url")}`;
 }
 
-const { verifyAuthToken } = await import("../src/core/auth/privy");
-const ethereum = await import("../src/app/api/ethereum/personal-sign/route");
-const solana = await import("../src/app/api/solana/sign-message/route");
+const { verifyAuthToken } = await import("@core/auth/privy");
+const ethereum = await import("@/app/api/ethereum/personal-sign/route");
+const solana = await import("@/app/api/solana/sign-message/route");
 
 test("Privy verifies real ES256 signatures and returns the new SDK claim fields", async () => {
   const claims = await verifyAuthToken(await token());
