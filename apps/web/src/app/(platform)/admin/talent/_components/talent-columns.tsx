@@ -9,10 +9,7 @@ import {
   tableFeatures,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import {
-  TALENT_OPTION_LABELS,
-  type TalentProfile,
-} from "@services/talent/types";
+import { TALENT_OPTION_LABELS, type TalentProfile } from "@shared/types/talent";
 import {
   formatTalentDate,
   safeHttpUrl,

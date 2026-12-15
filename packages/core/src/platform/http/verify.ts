@@ -11,7 +11,6 @@ function getClient() {
 }
 
 export async function POST(request: Request) {
-  const client = getClient();
   const authHeader = request.headers.get("authorization");
   const cookieHeader = request.headers.get("cookie");
   const cookieToken = cookieHeader
@@ -25,6 +24,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Missing auth token" }, { status: 401 });
   }
 
+  const client = getClient();
   try {
     const claims = await client.utils().auth().verifyAccessToken(authToken);
     return Response.json({ claims });

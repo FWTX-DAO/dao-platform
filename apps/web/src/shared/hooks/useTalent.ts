@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getTalentProfiles as getTalentProfilesAction } from "@/app/_actions/talent";
-import type { TalentListParams } from "@services/talent";
+import type { TalentListParams } from "@shared/types/talent";
 import { queryKeys } from "@shared/constants/query-keys";
 import { useAuthReady } from "./useAuthReady";
 

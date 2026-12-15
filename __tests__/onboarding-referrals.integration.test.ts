@@ -5,9 +5,10 @@ import {
   describe,
   expect,
   test,
+  spyOn,
 } from "bun:test";
 import { eq, sql } from "drizzle-orm";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { generateId } from "@utils/id-generator";
 
 const testUrl = process.env.DAO_TEST_DATABASE_URL;
@@ -481,6 +482,72 @@ describe.skipIf(!testUrl)(
       } as unknown as Stripe;
       return { client, invoice, remote };
     }
+
+    test("the original and replacement webhook signatures fulfill one paid invoice across both deliveries", async () => {
+      const { default: api } = await import("../apps/api/src");
+      const { subscriptionsService } = await import("@services/subscriptions");
+      const secret = "whsec_current_fixture";
+      const oldSecret = "whsec_previous_fixture";
+      const env = {
+        NEXT_PUBLIC_PRIVY_APP_ID: "c000000000000000000000000",
+        PRIVY_APP_SECRET: "fixture-secret",
+        HYPERDRIVE: { connectionString: testUrl! },
+      };
+      const originals = {
+        STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+        STRIPE_LEGACY_WEBHOOK_SECRET: process.env.STRIPE_LEGACY_WEBHOOK_SECRET,
+        STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+      };
+      const member = await referredMember();
+      const reads = stripeFixture(member.memberId);
+      const stripe = new Stripe("sk_test_fixture");
+      const client = spyOn(
+        subscriptionsService as unknown as { getStripe(): Stripe },
+        "getStripe",
+      ).mockReturnValue(reads.client);
+      try {
+        process.env.STRIPE_WEBHOOK_SECRET = secret;
+        process.env.STRIPE_LEGACY_WEBHOOK_SECRET = oldSecret;
+        process.env.STRIPE_SECRET_KEY = "sk_test_fixture";
+        const payload = JSON.stringify({
+          id: "evt_paid",
+          type: "invoice.paid",
+          data: { object: { id: "in_paid" } },
+        });
+        const deliver = (signature?: string) =>
+          api.request(
+            "/api/webhooks/stripe",
+            {
+              method: "POST",
+              headers: signature ? { "stripe-signature": signature } : {},
+              body: payload,
+            },
+            env,
+          );
+        expect((await deliver()).status).toBe(400);
+        expect((await deliver("invalid")).status).toBe(400);
+        expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
+          0,
+        );
+        for (const endpointSecret of [oldSecret, secret]) {
+          const signature = await stripe.webhooks.generateTestHeaderStringAsync(
+            { payload, secret: endpointSecret },
+          );
+          expect((await deliver(signature)).status).toBe(200);
+        }
+        expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
+          1,
+        );
+        expect(await points(member.memberId)).toBe(100);
+        expect(await points(member.referrerMemberId)).toBe(15);
+      } finally {
+        client.mockRestore();
+        for (const [name, value] of Object.entries(originals)) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+      }
+    });
 
     test("invoice before checkout creates the subscription and awards exactly once across concurrent retries", async () => {
       const setup = await referredMember();

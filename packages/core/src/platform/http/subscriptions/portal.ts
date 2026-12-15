@@ -8,6 +8,7 @@ function getStripe() {
   if (!_stripe)
     _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
       apiVersion: "2026-09-30.endive",
+      httpClient: Stripe.createFetchHttpClient(),
     });
   return _stripe;
 }
@@ -23,14 +24,12 @@ function getPrivy() {
 }
 
 export async function POST(request: Request) {
-  const stripe = getStripe();
-  const privy = getPrivy();
-
   const authHeader = request.headers.get("authorization");
   if (!authHeader) {
     return Response.json({ error: "Missing auth token" }, { status: 401 });
   }
 
+  const privy = getPrivy();
   const authToken = authHeader.replace(/^Bearer /, "");
   let claims;
   try {
@@ -58,6 +57,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const stripe = getStripe();
   // Validate the stored customer exists in the current Stripe mode
   try {
     await stripe.customers.retrieve(member.stripeCustomerId);

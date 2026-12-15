@@ -6,7 +6,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
-import { TALENT_PAGE_SIZES } from "@services/talent/types";
+import { TALENT_PAGE_SIZES } from "@shared/types/talent";
 
 const BUTTON_CLASS =
   "inline-flex items-center justify-center h-9 min-w-9 px-2 border border-gray-200 rounded-md text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-dao-gold focus-visible:outline-hidden";

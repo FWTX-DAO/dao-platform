@@ -4,7 +4,7 @@ import path from "node:path";
 
 export async function runWrangler(
   app: string,
-  base: object,
+  base: object & { secrets?: object },
   envName: string,
   command: string | undefined,
   options: string[],
@@ -38,8 +38,11 @@ export async function runWrangler(
   const fileName = `.wrangler-config-${command === "types" ? "types" : crypto.randomUUID()}.json`;
   const file = path.join(app, fileName);
   try {
+    const { secrets, ...settings } = base;
     const config = {
-      ...base,
+      ...settings,
+      // Allow optional provider bindings from .dev.vars during local development.
+      ...(!local && secrets ? { secrets } : {}),
       // The all-zero ID is used solely for Miniflare, type generation and offline
       // bundling. Every real deployment needs a provisioned Hyperdrive ID.
       hyperdrive: [

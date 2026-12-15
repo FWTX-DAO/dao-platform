@@ -16,3 +16,11 @@ Local development reads `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET` from `
 For deployment, set `DAO_HYPERDRIVE_ID` to the provisioned binding for the API database role. Configure the two Privy values through Wrangler secrets and set Netlify's `API_ORIGIN` to the deployed Worker's HTTPS origin. The release command is `bun run --cwd apps/api deploy`. The wrapper generates the Wrangler configuration for the selected target and removes it when the command exits.
 
 Browser code obtains a typed client from `usePlatformClient()`. Server components and actions use `await getPlatformClient()` to send the Privy cookie as a bearer token. Register new procedure groups in `src/router.ts` so both transports and the OpenAPI document stay in sync.
+
+## Existing web routes
+
+The `account` and `content` procedure groups implement the 82 web actions. The ten original HTTP routes use the same Hono Worker. The web app forwards their request bodies as streams and preserves Stripe signatures, multipart boundaries, response status and CSV attachment headers.
+
+Billing uses `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the price IDs in the active tier rows or `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_ANNUAL`. Keep the existing endpoint signing secret in `STRIPE_LEGACY_WEBHOOK_SECRET` while both Stripe registrations deliver. Uploads and private download links use `PINATA_JWT` and `PINATA_GATEWAY`. A protected gateway can also use `PINATA_GATEWAY_KEY`. Set `NEXT_PUBLIC_APP_URL` to the canonical web origin for Stripe return URLs. The existing wallet session signer and newsletter export support `SESSION_SIGNER_SECRET` and `MEMBER_EMAIL_EXPORT_TOKEN` respectively.
+
+See [platform parity checks](../../docs/PLATFORM_PARITY.md) for the covered URL and action contracts.

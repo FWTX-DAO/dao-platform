@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useIssueStamps } from "@shared/hooks/usePassportStamps";
-import { EVENT_TYPES } from "@services/stamps/types";
+import { EVENT_TYPES } from "@shared/types/stamps";
 import { Button } from "@components/ui/button";
 
 export default function AdminStampsPage() {

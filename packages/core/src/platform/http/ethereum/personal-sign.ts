@@ -12,12 +12,12 @@ function getClient() {
 }
 
 export async function POST(request: Request) {
-  const client = getClient();
   const authHeader = request.headers.get("authorization");
   if (!authHeader) {
     return Response.json({ error: "Missing auth token." }, { status: 401 });
   }
 
+  const client = getClient();
   const authToken = authHeader.replace(/^Bearer /, "");
   let claims;
   try {

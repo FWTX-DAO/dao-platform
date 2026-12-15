@@ -1,9 +1,10 @@
 "use server";
 
-import { requireAdmin } from "@/app/_lib/auth";
-import { talentService, type TalentListParams } from "@services/talent";
+import { runPlatformAction } from "@/app/_lib/platform-action";
+import type { TalentListParams } from "@shared/types/talent";
 
 export async function getTalentProfiles(params?: TalentListParams) {
-  await requireAdmin();
-  return talentService.listProfiles(params);
+  return runPlatformAction((client) =>
+    client.content.talent.getTalentProfiles({ params }),
+  );
 }

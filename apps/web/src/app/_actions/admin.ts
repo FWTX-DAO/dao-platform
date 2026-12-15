@@ -1,44 +1,40 @@
 "use server";
 
-import { requireAdmin } from "@/app/_lib/auth";
-import { rbacService } from "@services/rbac";
-import { revalidatePath } from "next/cache";
+import { runPlatformAction } from "@/app/_lib/platform-action";
 
 export async function getRoles() {
-  await requireAdmin();
-  return rbacService.getAllRoles();
+  return runPlatformAction((client) => client.content.admin.getRoles({}));
 }
 
 export async function getRolePermissions(roleId: string) {
-  await requireAdmin();
-  return rbacService.getRolePermissions(roleId);
+  return runPlatformAction((client) =>
+    client.content.admin.getRolePermissions({ roleId }),
+  );
 }
 
 export async function setRolePermissions(
   roleId: string,
   permissionIds: string[],
 ) {
-  await requireAdmin();
-  const result = await rbacService.setRolePermissions(roleId, permissionIds);
-  revalidatePath("/admin");
-  return result;
+  return runPlatformAction((client) =>
+    client.content.admin.setRolePermissions({ roleId, permissionIds }),
+  );
 }
 
 export async function getMemberRoles(memberId: string) {
-  await requireAdmin();
-  return rbacService.getMemberRoles(memberId);
+  return runPlatformAction((client) =>
+    client.content.admin.getMemberRoles({ memberId }),
+  );
 }
 
 export async function assignRole(memberId: string, roleId: string) {
-  await requireAdmin();
-  const result = await rbacService.assignRole(memberId, roleId);
-  revalidatePath("/admin");
-  return result;
+  return runPlatformAction((client) =>
+    client.content.admin.assignRole({ memberId, roleId }),
+  );
 }
 
 export async function revokeRole(memberId: string, roleId: string) {
-  await requireAdmin();
-  const result = await rbacService.revokeRole(memberId, roleId);
-  revalidatePath("/admin");
-  return result;
+  return runPlatformAction((client) =>
+    client.content.admin.revokeRole({ memberId, roleId }),
+  );
 }

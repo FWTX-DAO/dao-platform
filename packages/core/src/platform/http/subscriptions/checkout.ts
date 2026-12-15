@@ -12,6 +12,7 @@ function getStripe() {
   if (!_stripe)
     _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
       apiVersion: "2026-09-30.endive",
+      httpClient: Stripe.createFetchHttpClient(),
     });
   return _stripe;
 }
@@ -28,15 +29,13 @@ function getPrivy() {
 
 export async function POST(request: Request) {
   try {
-    const stripe = getStripe();
-    const privy = getPrivy();
-
     // Step 2: Auth
     const authHeader = request.headers.get("authorization");
     if (!authHeader) {
       return Response.json({ error: "Missing auth token" }, { status: 401 });
     }
 
+    const privy = getPrivy();
     const authToken = authHeader.replace(/^Bearer /, "");
     let claims;
     try {
@@ -110,6 +109,7 @@ export async function POST(request: Request) {
     // Step 7: Resolve or create Stripe customer
     // If the stored customer ID belongs to a different Stripe mode (test vs live),
     // Stripe will reject it. In that case, create a fresh customer in the current mode.
+    const stripe = getStripe();
     let stripeCustomerId = member.stripeCustomerId;
 
     const ensureStripeCustomer = async (): Promise<string> => {

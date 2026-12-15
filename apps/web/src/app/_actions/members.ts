@@ -4,7 +4,7 @@ import {
   runPlatformAction,
   runPlatformMutation,
 } from "@/app/_lib/platform-action";
-import type { OnboardingInput } from "@services/members/services/onboarding.service";
+import type { OnboardingInput } from "@shared/types/onboarding";
 
 export async function listMembers() {
   return runPlatformAction((client) => client.account.members.listMembers({}));
