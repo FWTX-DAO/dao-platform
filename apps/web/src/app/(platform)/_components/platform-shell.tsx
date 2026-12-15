@@ -29,9 +29,10 @@ export function PlatformShell({
       {/* Reserves the pinned navbar's height (h-16 plus its 1px border). */}
       <div aria-hidden className="h-[65px]" />
       <Sidebar {...access} />
+      {/* The document is dark by default; member pages are light. */}
       <main
         id="main-content"
-        className={`pt-5 sm:pt-6 pb-8 min-w-0 transition-[margin] duration-300 ease-in-out ${
+        className={`text-foreground scheme-light pt-5 sm:pt-6 pb-8 min-w-0 transition-[margin] duration-300 ease-in-out ${
           isOpen ? "md:ml-64" : "md:ml-0"
         }`}
       >

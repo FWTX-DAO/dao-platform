@@ -25,6 +25,26 @@
   --color-dao-cream: #faf8f5;
 }
 
+/* Colors the shared button, sheet and dropdown components refer to by role. */
+@theme inline {
+  --color-background: #fff;
+  --color-foreground: var(--color-gray-900);
+  --color-popover: #fff;
+  --color-popover-foreground: var(--color-gray-900);
+  --color-primary: var(--color-violet-600);
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--color-gray-100);
+  --color-secondary-foreground: var(--color-gray-900);
+  --color-accent: var(--color-gray-100);
+  --color-accent-foreground: var(--color-gray-900);
+  --color-muted: var(--color-gray-100);
+  --color-muted-foreground: var(--color-gray-500);
+  --color-destructive: var(--color-red-600);
+  --color-destructive-foreground: #fff;
+  --color-input: var(--color-gray-300);
+  --color-ring: var(--color-violet-500);
+}
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
