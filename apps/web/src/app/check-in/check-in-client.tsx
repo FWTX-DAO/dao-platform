@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLogin, usePrivy } from "@privy-io/react-auth";
+import { usePrivy } from "@privy-io/react-auth";
 import {
   Award,
   CalendarDays,
@@ -19,6 +19,8 @@ import {
   useRoundtableCheckIn,
   useRoundtableCheckInStatus,
 } from "@shared/hooks/useCheckIn";
+import { useSignIn } from "@hooks/useSignIn";
+import { WalletSignInLink } from "@components/WalletSignInLink";
 
 function formatEventDate(startsAt: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-US", {
@@ -53,11 +55,9 @@ export function CheckInClient() {
   const checkIn = useRoundtableCheckIn();
   const autoAttemptedRef = useRef(false);
   const { ready, authenticated } = usePrivy();
-  const { login } = useLogin({
-    onComplete: () => {
-      router.replace("/check-in?auto=1");
-    },
-  });
+  const { signIn, signInWithWallet } = useSignIn(() =>
+    router.replace("/check-in?auto=1"),
+  );
 
   const latestResult =
     checkIn.data?.success === true ? checkIn.data.data : null;
@@ -109,7 +109,7 @@ export function CheckInClient() {
   const handlePrimaryAction = () => {
     if (!ready) return;
     if (!authenticated) {
-      login();
+      signIn();
       return;
     }
     if (status.data?.needsOnboarding) {
@@ -330,6 +330,13 @@ export function CheckInClient() {
                   </Link>
                 ) : null}
               </div>
+
+              {ready && !authenticated && (
+                <WalletSignInLink
+                  onSignIn={signInWithWallet}
+                  className="mt-4"
+                />
+              )}
             </div>
           </div>
         </section>

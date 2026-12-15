@@ -1,9 +1,10 @@
 "use client";
 
-import { useLogin } from "@privy-io/react-auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useSignIn } from "@hooks/useSignIn";
+import { WalletSignInLink } from "@components/WalletSignInLink";
 
 const MATRIX_CHARS =
   "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF{}[]<>/\\|=+*&^%$#@!";
@@ -106,9 +107,7 @@ function useMatrixRain(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
 
 export function HeroSection() {
   const router = useRouter();
-  const { login } = useLogin({
-    onComplete: () => router.push("/home"),
-  });
+  const { signIn, signInWithWallet } = useSignIn(() => router.push("/home"));
 
   const [mounted, setMounted] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -176,7 +175,7 @@ export function HeroSection() {
 
           <nav aria-label="Primary">
             <button
-              onClick={login}
+              onClick={signIn}
               className="inline-flex items-center gap-2 px-5 py-2 md:px-6 md:py-2.5 border border-dao-gold/60 text-dao-gold text-xs md:text-sm font-semibold tracking-wide uppercase rounded-sm hover:bg-dao-gold hover:text-dao-charcoal transition-all duration-200 focus-visible:ring-2 focus-visible:ring-dao-gold focus-visible:ring-offset-2 focus-visible:ring-offset-dao-charcoal focus-visible:outline-hidden active:scale-[0.97]"
             >
               <svg
@@ -254,7 +253,7 @@ export function HeroSection() {
               }}
             >
               <button
-                onClick={login}
+                onClick={signIn}
                 className="group relative px-7 md:px-9 py-3 md:py-3.5 bg-dao-gold hover:bg-dao-gold-light text-dao-charcoal text-sm md:text-base font-semibold tracking-wide transition-colors duration-300 hover:shadow-lg hover:shadow-dao-gold/15 active:scale-[0.98] touch-manipulation focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-hidden"
               >
                 <span>Enter Platform</span>
@@ -271,6 +270,13 @@ export function HeroSection() {
               >
                 Whitepaper &amp; Constitution
               </a>
+            </div>
+
+            <div
+              className="mt-5 transition-opacity duration-1000 delay-500 ease-out"
+              style={{ opacity: mounted ? 1 : 0 }}
+            >
+              <WalletSignInLink onSignIn={signInWithWallet} />
             </div>
 
             <div
