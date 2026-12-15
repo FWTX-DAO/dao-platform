@@ -31,6 +31,14 @@ const PROFILE_FIELDS = [
   "linkedinUrl",
 ] as const;
 
+function profileCompleteness(member: Record<string, unknown>): number {
+  const filled = PROFILE_FIELDS.filter((field) => {
+    const value = member[field];
+    return value !== null && value !== undefined && value !== "";
+  });
+  return Math.round((filled.length / PROFILE_FIELDS.length) * 100);
+}
+
 export class MembersRepository {
   async findAll() {
     return db
@@ -139,54 +147,11 @@ export class MembersRepository {
     const member = await this.findByUserId(userId);
     if (!member) return null;
 
-    const completeness = this.calculateProfileCompleteness({
-      ...member,
-      ...profileData,
-    });
-
     await db
       .update(members)
       .set({
         ...profileData,
-        profileCompleteness: completeness,
-        updatedAt: new Date(),
-      })
-      .where(eq(members.userId, userId));
-
-    return this.findByUserId(userId);
-  }
-
-  calculateProfileCompleteness(member: Record<string, unknown>): number {
-    let filled = 0;
-    for (const field of PROFILE_FIELDS) {
-      const val = member[field];
-      if (val !== null && val !== undefined && val !== "") {
-        filled++;
-      }
-    }
-    return Math.round((filled / PROFILE_FIELDS.length) * 100);
-  }
-
-  async completeOnboarding(
-    userId: string,
-    data: UpdateProfileInput & { termsAccepted?: boolean },
-  ) {
-    const member = await this.findByUserId(userId);
-    if (!member) return null;
-
-    const { termsAccepted, ...profileData } = data as any;
-    const completeness = this.calculateProfileCompleteness({
-      ...member,
-      ...profileData,
-    });
-
-    await db
-      .update(members)
-      .set({
-        ...profileData,
-        profileCompleteness: completeness,
-        onboardingStatus: "completed",
-        termsAcceptedAt: termsAccepted ? new Date() : member.termsAcceptedAt,
+        profileCompleteness: profileCompleteness({ ...member, ...profileData }),
         updatedAt: new Date(),
       })
       .where(eq(members.userId, userId));
@@ -231,6 +196,8 @@ export class MembersRepository {
     return {
       ...member,
       ...extras,
+      // Onboarding and profile edits both fill these fields, so count them here.
+      profileCompleteness: profileCompleteness(member),
       roleNames: memberRolesList.map((r) => r.roleName),
     };
   }

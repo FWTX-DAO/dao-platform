@@ -232,6 +232,19 @@ describe.skipIf(!testUrl)(
       expect(await store.db.select().from(store.referralCodes)).toHaveLength(1);
     });
 
+    test("a new member's passport shows how complete the profile already is", async () => {
+      const { membersService } = await import("@services/members");
+      const user = await newUser();
+      await onboarding.completeMemberOnboarding(
+        user.id,
+        profile("newmember", "new@example.test"),
+        "new@example.test",
+      );
+      const saved = await membersService.getMemberWithProfile(user.id);
+      // First name, last name and email of the 13 counted fields.
+      expect(saved.profileCompleteness).toBe(23);
+    });
+
     test("unverified or spoofed email cannot complete onboarding", async () => {
       const user = await newUser();
       await expect(

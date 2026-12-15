@@ -3,10 +3,9 @@ import { NotFoundError } from "@core/errors";
 import type {
   UpdateMembershipInput,
   UpdateProfileInput,
-  CompleteOnboardingInput,
   MemberProfileFilters,
 } from "../types";
-import { UpdateProfileSchema, CompleteOnboardingSchema } from "../types";
+import { UpdateProfileSchema } from "../types";
 
 export class MembersService {
   constructor(private repository: MembersRepository) {}
@@ -66,18 +65,6 @@ export class MembersService {
     if (!member) throw new NotFoundError("Member");
 
     return this.repository.updateProfile(userId, validated);
-  }
-
-  async completeOnboarding(userId: string, data: CompleteOnboardingInput) {
-    const validated = CompleteOnboardingSchema.parse(data);
-    const member = await this.repository.findByUserId(userId);
-    if (!member) throw new NotFoundError("Member");
-
-    const { termsAccepted, ...profileData } = validated;
-    return this.repository.completeOnboarding(userId, {
-      ...profileData,
-      termsAccepted,
-    } as any);
   }
 
   async getMemberWithProfile(userId: string) {
