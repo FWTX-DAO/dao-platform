@@ -108,3 +108,9 @@ dist
 
 tmp/
 .env.production
+
+# Local Worker state and credentials
+.wrangler/
+.wrangler-config-*.json
+.dev.vars
+.dev.vars.*

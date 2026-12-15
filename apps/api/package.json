@@ -1,4 +1,26 @@
 {
   "name": "@dao/api",
-  "private": true
+  "private": true,
+  "scripts": {
+    "dev": "bun scripts/wrangler.ts dev",
+    "deploy": "bun scripts/wrangler.ts deploy",
+    "dry-run": "bun scripts/wrangler.ts deploy --dry-run",
+    "wrangler": "bun scripts/wrangler.ts",
+    "types": "bun scripts/wrangler.ts types bindings.d.ts --include-runtime false --env-interface PlatformWorkerEnv"
+  },
+  "dependencies": {
+    "@dao/contract": "workspace:*",
+    "@dao/db": "workspace:*",
+    "@dao/core": "workspace:*",
+    "@orpc/openapi": "1.17.3",
+    "@orpc/server": "1.17.3",
+    "@orpc/zod": "1.17.3",
+    "drizzle-orm": "^0.45.4",
+    "hono": "5.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1",
+    "@cloudflare/workers-types": "5.20261208.1"
+  }
 }

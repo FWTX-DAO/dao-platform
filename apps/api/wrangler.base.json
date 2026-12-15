@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fwtx-dao-platform-api",
+  "main": "./src/index.ts",
+  "tsconfig": "../../tsconfig.json",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "workers_dev": true,
+  "secrets": {
+    "required": [
+      "NEXT_PUBLIC_PRIVY_APP_ID",
+      "PRIVY_APP_SECRET"
+    ]
+  }
+}
