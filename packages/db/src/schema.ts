@@ -815,6 +815,7 @@ export const passportStamps = pgTable(
     memberId: text("member_id")
       .notNull()
       .references(() => members.id),
+    sourceKey: text("source_key").unique(),
     eventName: text("event_name").notNull(),
     eventDate: timestamp("event_date", { withTimezone: true }),
     eventType: text("event_type").notNull(),
@@ -1203,3 +1204,5 @@ export type NewMemberActivity = InferInsertModel<typeof memberActivities>;
 // Passport stamps types
 export type PassportStampRecord = InferSelectModel<typeof passportStamps>;
 export type NewPassportStampRecord = InferInsertModel<typeof passportStamps>;
+
+export * from "./platform-schema";

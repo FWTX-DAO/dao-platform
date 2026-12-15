@@ -1,7 +1,7 @@
 import { db } from "./index";
 import { membershipTiers, roles, permissions, rolePermissions } from "./schema";
 import { generateId } from "@utils/id-generator";
-import { sql, eq } from "drizzle-orm";
+import { sql, eq, inArray } from "drizzle-orm";
 
 const RBAC_RESOURCES = [
   "forum",
@@ -117,6 +117,7 @@ async function seedRbac() {
   const roleCount = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(roles)
+    .where(inArray(roles.name, ["admin", "moderator", "member", "guest"]))
     .then((r) => Number(r[0]?.count ?? 0));
 
   if (roleCount === 0) {
@@ -166,6 +167,7 @@ async function seedRbac() {
   const permCount = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(permissions)
+    .where(inArray(permissions.resource, RBAC_RESOURCES))
     .then((r) => Number(r[0]?.count ?? 0));
 
   if (permCount === 0) {
@@ -193,6 +195,8 @@ async function seedRbac() {
   const rpCount = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(rolePermissions)
+    .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
+    .where(inArray(permissions.resource, RBAC_RESOURCES))
     .then((r) => Number(r[0]?.count ?? 0));
 
   if (rpCount === 0) {
@@ -218,6 +222,9 @@ async function seedRbac() {
         permissionId: perm.id,
         createdAt: now,
       });
+
+      if (!(RBAC_RESOURCES as readonly string[]).includes(perm.resource))
+        continue;
 
       // Moderator: all except admin.* and *.manage
       if (perm.resource !== "admin" && perm.action !== "manage") {
@@ -250,7 +257,7 @@ async function seedRbac() {
       }
     }
 
-    await db.insert(rolePermissions).values(rpValues);
+    await db.insert(rolePermissions).values(rpValues).onConflictDoNothing();
     console.log(`  Role-permissions linked (${rpValues.length} rows)`);
   } else {
     console.log(
