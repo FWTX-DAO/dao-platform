@@ -1,7 +1,7 @@
 import { getPlatformAccess } from "@core/access";
 import { PrivyClient } from "@privy-io/node";
 import { getOrCreateUser } from "@core/database/queries/users";
-import { pinataHelpers } from "@shared/utils/api-helpers";
+import { uploadDocument } from "../../document-storage";
 import { db, documents } from "@core/database";
 import { generateId } from "@utils/id-generator";
 
@@ -54,10 +54,7 @@ export async function POST(request: Request) {
 
   try {
     // Upload directly to Pinata — no base64 conversion needed
-    const uploadResult = await pinataHelpers.uploadFile(file, {
-      name: file.name,
-      network: "private",
-    });
+    const uploadResult = await uploadDocument(file);
 
     // Create document record — all metadata inferred from the file
     const id = generateId();

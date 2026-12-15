@@ -16,7 +16,7 @@ import { eq, desc, and, ilike, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { generateId } from "@utils/id-generator";
 import { activitiesService } from "@services/activities";
-import { pinataHelpers } from "@utils/api-helpers";
+import { documentDownloadUrl } from "../document-storage";
 
 // ============================================================================
 // AUTHORIZATION HELPER
@@ -534,9 +534,7 @@ export async function getDownloadUrl(
     );
     if (!hasAccess) return actionError(new Error("Not authorized"));
 
-    const downloadLink = await pinataHelpers.createDownloadLink(doc[0].cid, {
-      expires: 3600,
-    });
+    const downloadLink = await documentDownloadUrl(doc[0].cid);
 
     await db.insert(documentAuditTrail).values({
       id: generateId(),
@@ -547,7 +545,7 @@ export async function getDownloadUrl(
     });
 
     return actionSuccess({
-      url: (downloadLink as any).url || String(downloadLink),
+      url: downloadLink,
     });
   } catch (err) {
     return actionError(err);

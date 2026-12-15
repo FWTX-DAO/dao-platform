@@ -45,6 +45,8 @@ The three Workers belong to the Cloudflare account in `apps/talent/wrangler.json
 
 Verify each login through its deployed binding. The API may read Talent profiles and append point awards. The jobs login can claim and update the outbox. Talent may insert into `talent.profiles` and `analytics.job_outbox`, with profile update, delete and select denied. Inspect `current_user`, `pg_has_role` and `has_table_privilege` on the appropriate connection. The project SQL enumerates each grant. [Schema and grants](../packages/db/src/migrations/0005_platform.sql)
 
+The existing DAO site can keep its Pinata and wallet credentials in Netlify. In this configuration set `PORTAL_PROVIDER_ORIGIN` on the API to the trusted HTTPS portal origin. Store a dedicated Ed25519 PKCS#8 PEM as `STORAGE_GRANT_PRIVATE_KEY` on the API and its SPKI PEM as `STORAGE_GRANT_PUBLIC_KEY` on Netlify functions. After checking the member's permissions, the API signs a one-minute grant for one document CID or one file digest. The portal performs that operation using its existing Pinata credential. Wallet requests use the original Privy verification and wallet ownership checks. The portal functions require no database login.
+
 ## Publish the components
 
 1. Deploy jobs with `bun run --cwd apps/jobs deploy`. Read back the deployed version, 100% traffic target, minute cron and `GET /health` returning readiness. Check a scheduled run and its outbox processing. [Jobs operations](../apps/jobs/README.md)
