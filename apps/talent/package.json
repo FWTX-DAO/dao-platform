@@ -15,7 +15,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
     "check": "bun run lint && bun run typecheck && bun run test",
-    "deploy": "bun run build && wrangler deploy"
+    "deploy": "TALENT_RELEASE=true bun run build && wrangler deploy"
   },
   "dependencies": {
     "@shadcn/react": "^0.3.0",

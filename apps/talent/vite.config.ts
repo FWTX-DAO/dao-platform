@@ -14,6 +14,15 @@ export default defineConfig(async () => {
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
+  const hyperdrive = process.env.TALENT_HYPERDRIVE_ID;
+  if (
+    (hyperdrive || process.env.TALENT_RELEASE === "true") &&
+    !/^[a-f0-9]{32}$/i.test(hyperdrive ?? "")
+  ) {
+    throw new Error(
+      "Set TALENT_HYPERDRIVE_ID to the provisioned intake Hyperdrive ID",
+    );
+  }
   return {
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
@@ -24,9 +33,11 @@ export default defineConfig(async () => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         configPath: "./wrangler.jsonc",
         // Set this at build time when provisioning a dedicated intake Hyperdrive.
-        config: process.env.TALENT_HYPERDRIVE_ID ? {
-          hyperdrive: [{binding:"HYPERDRIVE",id:process.env.TALENT_HYPERDRIVE_ID}],
-        } : undefined,
+        config: hyperdrive
+          ? {
+              hyperdrive: [{ binding: "HYPERDRIVE", id: hyperdrive }],
+            }
+          : undefined,
       }),
     ],
   };

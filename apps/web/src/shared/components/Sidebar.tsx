@@ -260,6 +260,13 @@ function Sidebar({
               Stamps
             </Link>
             <Link
+              href="/admin/jobs"
+              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+            >
+              <Activity className="mr-3 h-4 w-4" />
+              Scheduled jobs
+            </Link>
+            <Link
               href="/admin/talent"
               className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
             >
