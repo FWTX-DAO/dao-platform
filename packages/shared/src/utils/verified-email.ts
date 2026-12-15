@@ -2,8 +2,11 @@ type LinkedAccount = {
   type: string;
   address?: string;
   email?: string | null;
+  /** @privy-io/node (server): Unix seconds. */
   verified_at?: number;
-  verifiedAt?: Date | number;
+  /** @privy-io/react-auth (browser): null until the account is verified. */
+  firstVerifiedAt?: Date | null;
+  latestVerifiedAt?: Date | null;
 };
 
 export function normalizeEmail(email: string): string {
@@ -16,7 +19,8 @@ export function getVerifiedEmail(
 ): string | null {
   for (const type of ["email", "google_oauth", "apple_oauth"]) {
     const account = accounts?.find((item) => {
-      const verified = item.verified_at ?? item.verifiedAt;
+      const verified =
+        item.verified_at ?? item.firstVerifiedAt ?? item.latestVerifiedAt;
       return item.type === type && verified != null && Number(verified) > 0;
     });
     const email = type === "email" ? account?.address : account?.email;

@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type Stripe from "stripe";
 import { getVerifiedEmail } from "@utils/verified-email";
+import type { LinkedAccount as ServerAccount } from "@privy-io/node";
+import type {
+  EmailWithMetadata,
+  GoogleOAuthWithMetadata,
+} from "@privy-io/react-auth";
+
+// Fixtures for the two SDK shapes are checked against the SDKs' own types,
+// so a field that neither SDK returns fails to compile.
+type ServerEmail = Extract<ServerAccount, { type: "email" }>;
 import {
   hasCompletedOnboarding,
   validateUsernameFormat,
@@ -36,18 +45,50 @@ describe("verified onboarding identity", () => {
   test("accepts verified linked emails and normalizes them", () => {
     expect(
       getVerifiedEmail([
-        { type: "email", address: " Member@Example.com ", verified_at: 100 },
+        {
+          type: "email",
+          address: " Member@Example.com ",
+          verified_at: 100,
+          first_verified_at: 100,
+          latest_verified_at: 100,
+        } satisfies ServerEmail,
+      ]),
+    ).toBe("member@example.com");
+  });
+  test("reads the browser SDK's account shape", () => {
+    // @privy-io/react-auth maps linked accounts to these fields, not verified_at.
+    expect(
+      getVerifiedEmail([
+        {
+          type: "email",
+          address: "Member@Example.com",
+          firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
+          latestVerifiedAt: new Date("2026-12-15T17:24:00Z"),
+        } satisfies EmailWithMetadata,
       ]),
     ).toBe("member@example.com");
     expect(
       getVerifiedEmail([
         {
-          type: "email",
-          address: "member@example.com",
-          verifiedAt: new Date(),
-        },
+          type: "google_oauth",
+          subject: "google-subject",
+          email: "google@example.com",
+          name: null,
+          firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
+          latestVerifiedAt: null,
+        } satisfies GoogleOAuthWithMetadata,
       ]),
-    ).toBe("member@example.com");
+    ).toBe("google@example.com");
+    expect(
+      getVerifiedEmail([
+        {
+          type: "email",
+          address: "pending@example.com",
+          firstVerifiedAt: null,
+          latestVerifiedAt: null,
+        } satisfies EmailWithMetadata,
+      ]),
+    ).toBeNull();
   });
   test("does not trust unverified imports, wallet accounts, or OAuth without an email", () => {
     expect(
