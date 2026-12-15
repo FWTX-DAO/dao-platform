@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/app/_lib/auth";
 import { hasCompletedOnboarding } from "@utils/onboarding";
@@ -13,10 +14,14 @@ export default async function AuthLayout({
     redirect("/");
   }
 
-  // If member already completed onboarding, send them to the dashboard
-  const member = auth.member;
-
-  if (hasCompletedOnboarding(auth.user.username, member, auth.verifiedEmail)) {
+  // Members who finished onboarding don't need it again. The action that finishes
+  // it also re-renders this layout; redirecting then would close the form before
+  // it can show the passport, return to check-in, or open checkout.
+  const finishing = (await headers()).has("next-action");
+  if (
+    !finishing &&
+    hasCompletedOnboarding(auth.user.username, auth.member, auth.verifiedEmail)
+  ) {
     redirect("/home");
   }
 
