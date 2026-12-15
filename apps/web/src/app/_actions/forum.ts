@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth } from "@/app/_lib/auth";
+import { requireMemberArea } from "@/app/_lib/auth";
 import { forumService } from "@services/forum";
 import { activitiesService } from "@services/activities";
 import { db, forumVotes } from "@core/database";
@@ -11,7 +11,7 @@ export async function getPosts(filters?: {
   category?: string;
   projectId?: string;
 }) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   return forumService.getPostsWithMetadata(user.id, {
     ...filters,
     rootOnly: true,
@@ -19,17 +19,17 @@ export async function getPosts(filters?: {
 }
 
 export async function getPostById(postId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   return forumService.getPostById(postId, user.id);
 }
 
 export async function getReplies(postId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   return forumService.getReplies(postId, user.id);
 }
 
 export async function getThread(postId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   return forumService.getThread(postId, user.id);
 }
 
@@ -40,7 +40,7 @@ export async function createPost(data: {
   parentId?: string;
   projectId?: string;
 }) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   const result = await forumService.createPost(
     { ...data, category: data.category || "General" },
     user.id,
@@ -64,21 +64,21 @@ export async function updatePost(
   id: string,
   data: { title?: string; content?: string; category?: string },
 ) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   const result = await forumService.updatePost(id, data, user.id);
   revalidatePath("/forums");
   return result;
 }
 
 export async function deletePost(id: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   await forumService.deletePost(id, user.id);
   revalidatePath("/forums");
   return { success: true };
 }
 
 export async function vote(postId: string, voteType: number) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   // Validate voteType is one of the allowed values
   if (![1, -1, 0].includes(voteType)) {

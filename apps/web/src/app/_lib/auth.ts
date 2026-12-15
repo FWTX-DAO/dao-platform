@@ -7,9 +7,7 @@ import {
   getOrCreateUser,
   syncWalletAddress,
 } from "@core/database/queries/users";
-import { db } from "@core/database";
-import { members, memberRoles, roles } from "@core/database/schema";
-import { eq, and, or } from "drizzle-orm";
+import { getPlatformAccess } from "@core/access";
 import { getVerifiedEmail } from "@utils/verified-email";
 
 const privy = new PrivyClient({
@@ -46,66 +44,37 @@ export const getAuthUser = cache(async () => {
   }
 });
 
+export const accessForUser = cache(getPlatformAccess);
+
 export async function requireAuth() {
   const auth = await getAuthUser();
   if (!auth) redirect("/");
+  const access = await accessForUser(auth.user.id);
+  if (access && !access.active) redirect("/account-status");
   return auth;
 }
 
-export async function isUserAdmin(userId: string): Promise<boolean> {
-  const adminRoles = await db
-    .select()
-    .from(memberRoles)
-    .innerJoin(members, eq(memberRoles.memberId, members.id))
-    .innerJoin(roles, eq(memberRoles.roleId, roles.id))
-    .where(
-      and(
-        eq(members.userId, userId),
-        eq(memberRoles.isActive, true),
-        or(
-          eq(roles.name, "admin"),
-          eq(roles.name, "council_member"),
-          eq(roles.name, "screener"),
-        ),
-      ),
-    )
-    .limit(1);
-  return adminRoles.length > 0;
+export async function requireMemberArea() {
+  const auth = await requireAuth();
+  if (!(await accessForUser(auth.user.id))?.memberArea) redirect("/learn");
+  return auth;
 }
 
-/**
- * Enforces admin access — redirects to '/' if the user is not an admin.
- * Use `checkAdmin()` if you need a soft check that returns `isAdmin: boolean`.
- */
+export async function isUserAdmin(userId: string) {
+  return (await accessForUser(userId))?.admin ?? false;
+}
+
 export async function requireAdmin() {
   const auth = await requireAuth();
-  const admin = await isUserAdmin(auth.user.id);
-  if (!admin) redirect("/");
+  if (!(await isUserAdmin(auth.user.id))) redirect("/home");
   return { ...auth, isAdmin: true as const };
 }
 
-/**
- * Soft admin check — returns `isAdmin: boolean` without redirecting.
- * Use when you need to conditionally return data based on admin status.
- */
 export async function checkAdmin() {
   const auth = await requireAuth();
-  const admin = await isUserAdmin(auth.user.id);
-  return { ...auth, isAdmin: admin };
+  return { ...auth, isAdmin: await isUserAdmin(auth.user.id) };
 }
 
-/**
- * Server-side entitlement check.
- * Returns true if user has at least member-level (level >= 10) RBAC role.
- */
-export async function hasActiveMembership(userId: string): Promise<boolean> {
-  const memberLevel = await db
-    .select({ level: roles.level })
-    .from(memberRoles)
-    .innerJoin(members, eq(memberRoles.memberId, members.id))
-    .innerJoin(roles, eq(memberRoles.roleId, roles.id))
-    .where(and(eq(members.userId, userId), eq(memberRoles.isActive, true)))
-    .orderBy(roles.level)
-    .limit(1);
-  return (memberLevel[0]?.level ?? 0) >= 10;
+export async function hasActiveMembership(userId: string) {
+  return (await accessForUser(userId))?.memberArea ?? false;
 }

@@ -4,6 +4,10 @@ import type { NextRequest } from 'next/server';
 const AUTH_PATHS = ['/onboarding'];
 const PLATFORM_PATHS = [
   '/dashboard',
+  '/home',
+  '/work',
+  '/learn',
+  '/referrals',
   '/forums',
   '/bounties',
   '/innovation-lab',
@@ -33,10 +37,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Authenticated user hitting landing page → redirect to dashboard
-  if (pathname === '/' && hasToken) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
+
 
   // Unauthenticated user hitting platform routes → redirect to landing
   const isPlatformRoute = PLATFORM_PATHS.some(

@@ -26,7 +26,7 @@ const defaultItems: FloatingNavItem[] = [
     id: "dashboard",
     icon: <Home size={22} />,
     label: "Home",
-    href: "/dashboard",
+    href: "/home",
   },
   {
     id: "forums",

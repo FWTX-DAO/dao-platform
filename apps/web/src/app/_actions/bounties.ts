@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth, requireAdmin, isUserAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, requireAdmin, isUserAdmin } from "@/app/_lib/auth";
 import {
   type ActionResult,
   actionSuccess,
@@ -76,7 +76,7 @@ export async function getBounties(filters?: {
   search?: string;
   includeAll?: boolean;
 }) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   const admin = filters?.includeAll ? await isUserAdmin(user.id) : false;
 
   let query = db
@@ -136,7 +136,7 @@ export async function getBounties(filters?: {
 }
 
 export async function getMyBounties() {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   return db
     .select({
@@ -156,7 +156,7 @@ export async function getMyBounties() {
 }
 
 export async function getBountyById(id: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   const admin = await isUserAdmin(user.id);
 
   const bounty = await db
@@ -317,7 +317,7 @@ export async function getScreeningBounties() {
 }
 
 export async function getProposals(bountyId: string) {
-  await requireAuth();
+  await requireMemberArea();
 
   return db
     .select({
@@ -340,7 +340,7 @@ export async function getProposals(bountyId: string) {
 }
 
 export async function getBountyComments(bountyId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   const admin = await isUserAdmin(user.id);
 
   const bounty = await db
@@ -378,7 +378,7 @@ export async function createBounty(
   data: Record<string, any>,
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const id = generateId();
     const now = new Date();
@@ -440,7 +440,7 @@ export async function updateBounty(
   data: Record<string, any>,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const bounty = await db
       .select({ submitterId: innovationBounties.submitterId })
@@ -476,7 +476,7 @@ export async function deleteBounty(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const bounty = await db
       .select({ submitterId: innovationBounties.submitterId })
@@ -549,7 +549,7 @@ export async function submitProposal(
   },
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     // Check bounty exists and is published
     const bounty = await db
@@ -670,7 +670,7 @@ export async function addBountyComment(
   isInternal?: boolean,
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const bounty = await db
       .select({ id: innovationBounties.id })
@@ -717,7 +717,7 @@ export async function deleteBountyComment(
   commentId: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const comment = await db
       .select({

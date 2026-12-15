@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { AppError } from "@core/errors/AppError";
 
 export type ActionResult<T> =
@@ -8,6 +9,7 @@ export function actionSuccess<T>(data: T): { success: true; data: T } {
 }
 
 export function actionError(error: unknown): { success: false; error: string } {
+  unstable_rethrow(error);
   if (error instanceof AppError) {
     return { success: false, error: error.message };
   }

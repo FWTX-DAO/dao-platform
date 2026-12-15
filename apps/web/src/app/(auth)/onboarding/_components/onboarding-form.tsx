@@ -88,7 +88,7 @@ const selectBase =
 
 function getSafeReturnTo(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/dashboard";
+    return "/home";
   }
   return value;
 }
@@ -300,7 +300,7 @@ export function OnboardingForm({
     }
     // Small delay so user can see the error before redirect
     await new Promise((r) => setTimeout(r, 2000));
-    router.push("/dashboard");
+    router.push("/home");
   };
 
   const handleSubmit = async () => {

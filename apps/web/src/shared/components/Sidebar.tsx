@@ -7,9 +7,10 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { AnimatedSidebar, CollapsibleSection } from "./ui/sidebar";
 import { useSidebar } from "../contexts/SidebarContext";
-import { useProfile } from "@shared/hooks/useProfile";
 import {
   Home,
+  Columns3,
+  GraduationCap,
   MessageSquare,
   Settings,
   User,
@@ -38,6 +39,8 @@ export type NavbarItem = {
 
 const navigationItems: NavbarItem[] = [
   { id: "dashboard", name: "Dashboard", href: "/dashboard", icon: Home },
+  { id: "work", name: "Work", href: "/work", icon: Columns3 },
+  { id: "learn", name: "Learn", href: "/learn", icon: GraduationCap },
   { id: "forums", name: "Forums", href: "/forums", icon: MessageSquare },
   { id: "bounties", name: "Bounties", href: "/bounties", icon: Trophy },
   {
@@ -107,15 +110,21 @@ const UserAvatar = memo(
 
 UserAvatar.displayName = "UserAvatar";
 
-function Sidebar() {
+function Sidebar({
+  memberArea,
+  admin: isAdmin,
+  reviewLearning,
+}: {
+  memberArea: boolean;
+  admin: boolean;
+  reviewLearning: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = usePrivy();
   const queryClient = useQueryClient();
   const { isOpen, close } = useSidebar();
-  const { data: profile } = useProfile();
   const currentPath = pathname;
-  const isAdmin = profile?.roleNames?.includes("admin");
 
   const isActive = useCallback(
     (href: string) => currentPath === href,
@@ -170,44 +179,61 @@ function Sidebar() {
     <>
       {/* Main Navigation */}
       <div className="space-y-1 mb-4">
-        {navigationItems.map((item) => (
-          <SidebarItem
-            key={item.id}
-            item={item}
-            isActive={isActive(item.href)}
-            onClick={() => handleNavigation(item.href)}
-          />
-        ))}
+        {navigationItems
+          .filter((item) => memberArea || item.id === "learn")
+          .map((item) => (
+            <SidebarItem
+              key={item.id}
+              item={item}
+              isActive={isActive(item.href)}
+              onClick={() => handleNavigation(item.href)}
+            />
+          ))}
       </div>
 
       {/* Collapsible Sections */}
-      <CollapsibleSection title="Community" defaultOpen={false}>
-        <div className="space-y-1">
-          <Link
-            href="/members"
-            className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-          >
-            <Users className="mr-3 h-4 w-4" />
-            Members
-          </Link>
-          <Link
-            href="/activity"
-            className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-          >
-            <Activity className="mr-3 h-4 w-4" />
-            Activity
-          </Link>
-          <a
-            href="https://t.me/fwtxdao"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-          >
-            <Send className="mr-3 h-4 w-4" />
-            Telegram
-          </a>
-        </div>
-      </CollapsibleSection>
+      {memberArea && (
+        <CollapsibleSection title="Community" defaultOpen={false}>
+          <div className="space-y-1">
+            <Link
+              href="/members"
+              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+            >
+              <Users className="mr-3 h-4 w-4" />
+              Members
+            </Link>
+            <Link
+              href="/activity"
+              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+            >
+              <Activity className="mr-3 h-4 w-4" />
+              Activity
+            </Link>
+            <a
+              href="https://t.me/fwtxdao"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+            >
+              <Send className="mr-3 h-4 w-4" />
+              Telegram
+            </a>
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {reviewLearning && (
+        <SidebarItem
+          item={{
+            id: "course-reviews",
+            name: "Learning administration",
+            href: "/admin/learn",
+            icon: GraduationCap,
+          }}
+          isActive={isActive("/admin/learn")}
+          onClick={() => handleNavigation("/admin/learn")}
+        />
+      )}
 
       {isAdmin && (
         <CollapsibleSection title="Admin" defaultOpen={false}>
@@ -277,16 +303,18 @@ function Sidebar() {
         <BookOpen className="mr-3 h-4 w-4" />
         Passport
       </Link>
-      <SidebarItem
-        item={{
-          id: "referrals",
-          name: "Invite a friend",
-          href: "/referrals",
-          icon: UserPlus,
-        }}
-        isActive={isActive("/referrals")}
-        onClick={() => handleNavigation("/referrals")}
-      />
+      {memberArea && (
+        <SidebarItem
+          item={{
+            id: "referrals",
+            name: "Invite a friend",
+            href: "/referrals",
+            icon: UserPlus,
+          }}
+          isActive={isActive("/referrals")}
+          onClick={() => handleNavigation("/referrals")}
+        />
+      )}
       <Link
         href="/billing"
         className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface transition-colors duration-200"

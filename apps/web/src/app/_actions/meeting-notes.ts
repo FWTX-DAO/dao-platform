@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth, isUserAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, isUserAdmin } from "@/app/_lib/auth";
 import {
   type ActionResult,
   actionSuccess,
@@ -17,7 +17,7 @@ import { activitiesService } from "@services/activities";
 // ============================================================================
 
 export async function getMeetingNotes() {
-  await requireAuth();
+  await requireMemberArea();
   return db
     .select({
       id: meetingNotes.id,
@@ -38,7 +38,7 @@ export async function getMeetingNotes() {
 }
 
 export async function getMeetingNoteById(id: string) {
-  await requireAuth();
+  await requireMemberArea();
 
   const note = await db
     .select({
@@ -77,7 +77,7 @@ export async function createMeetingNote(data: {
   tags?: string;
 }): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const id = generateId();
 
@@ -118,7 +118,7 @@ export async function updateMeetingNote(
   },
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const note = await db
       .select({ authorId: meetingNotes.authorId })
@@ -163,7 +163,7 @@ export async function deleteMeetingNote(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const note = await db
       .select({ authorId: meetingNotes.authorId })

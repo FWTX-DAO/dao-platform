@@ -130,6 +130,61 @@ describe.skipIf(!testUrl)(
       return member!.contributionPoints;
     }
 
+    test("member access reflects tier, highest current role, review scope and suspension", async () => {
+      const { getPlatformAccess } = await import("../packages/core/src/access");
+      const { members, roles, memberRoles, permissions, rolePermissions, db } =
+        store;
+      const member = await referredMember();
+      const account = member.recipient.id;
+      expect((await getPlatformAccess(account))?.memberArea).toBe(false);
+      const id = generateId();
+      await db.insert(roles).values({
+        id,
+        name: "learning_staff",
+        displayName: "Learning staff",
+        level: 12,
+      });
+      const permissionId = generateId();
+      await db
+        .insert(permissions)
+        .values({ id: permissionId, resource: "learn", action: "review" });
+      await db.insert(rolePermissions).values({ roleId: id, permissionId });
+      const grant = generateId();
+      await db
+        .insert(memberRoles)
+        .values({ id: grant, memberId: member.memberId, roleId: id });
+      expect(await getPlatformAccess(account)).toMatchObject({
+        memberId: member.memberId,
+        memberArea: true,
+        admin: false,
+        reviewLearning: true,
+      });
+      await db
+        .update(memberRoles)
+        .set({ expiresAt: new Date(0) })
+        .where(eq(memberRoles.id, grant));
+      expect(await getPlatformAccess(account)).toMatchObject({
+        memberArea: false,
+        reviewLearning: false,
+      });
+      await db
+        .update(members)
+        .set({ currentTierId: monthlyTierId })
+        .where(eq(members.id, member.memberId));
+      expect((await getPlatformAccess(account))?.memberArea).toBe(true);
+      await db
+        .update(members)
+        .set({ status: "suspended" })
+        .where(eq(members.id, member.memberId));
+      expect(await getPlatformAccess(account)).toMatchObject({
+        active: false,
+        memberArea: false,
+        admin: false,
+        reviewLearning: false,
+        permissions: [],
+      });
+    });
+
     test("concurrent identity creation produces one user and one stable code, without a default username", async () => {
       const did = `did:privy:concurrent-${generateId()}`;
       const results = await Promise.all(

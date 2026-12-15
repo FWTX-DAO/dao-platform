@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth, isUserAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, requireAuth, isUserAdmin } from "@/app/_lib/auth";
 import { type ActionResult, actionError } from "@/app/_lib/action-utils";
 import { stampsService } from "@services/stamps";
 import { membersService } from "@services/members";
@@ -18,7 +18,7 @@ export async function getMyStamps() {
 }
 
 export async function getMemberStamps(memberId: string) {
-  await requireAuth();
+  await requireMemberArea();
   return stampsService.getStampsForMember(memberId);
 }
 

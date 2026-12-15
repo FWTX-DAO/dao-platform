@@ -16,9 +16,9 @@ function Navbar() {
             <AnimatedMenuToggle toggle={toggle} isOpen={isOpen} />
 
             <Link
-              href="/dashboard"
+              href="/home"
               className="flex items-center gap-3 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-dao-dark rounded-sm"
-              aria-label="Go to dashboard"
+              aria-label="Go to home"
             >
               <Image
                 src="/logo.svg"

@@ -8,7 +8,7 @@ import {
   type OnboardingInput,
 } from "@services/members/services/onboarding.service";
 
-import { requireAuth, requireAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, requireAuth, requireAdmin } from "@/app/_lib/auth";
 import { getPreferredEthWalletFromAccounts } from "@utils/wallet";
 import {
   type ActionResult,
@@ -37,7 +37,7 @@ import { verifyMessage } from "viem";
 import { PrivyClient } from "@privy-io/node";
 
 export async function listMembers() {
-  await requireAuth();
+  await requireMemberArea();
 
   // Main member data with tier
   const rows = await db
@@ -261,7 +261,7 @@ export async function searchMembers(filters: {
   limit?: number;
   offset?: number;
 }) {
-  await requireAuth();
+  await requireMemberArea();
   return membersService.searchMembers(filters);
 }
 

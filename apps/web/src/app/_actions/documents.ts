@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth, isUserAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, isUserAdmin } from "@/app/_lib/auth";
 import {
   type ActionResult,
   actionSuccess,
@@ -57,7 +57,7 @@ export async function getDocuments(filters?: {
   search?: string;
   category?: string;
 }) {
-  await requireAuth();
+  await requireMemberArea();
 
   const conditions = [eq(documents.status, "active")];
   if (filters?.search) {
@@ -93,7 +93,7 @@ export async function getDocuments(filters?: {
 }
 
 export async function getDocumentById(id: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   const doc = await db
     .select({
@@ -161,7 +161,7 @@ export async function getDocumentById(id: string) {
 }
 
 export async function getDocumentAuditTrail(documentId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   // Authorization: verify access to this document
   const doc = await db
@@ -194,7 +194,7 @@ export async function getDocumentAuditTrail(documentId: string) {
 }
 
 export async function getDocumentShares(documentId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   // Authorization: only uploader or admin can see shares
   const doc = await db
@@ -244,7 +244,7 @@ export async function createDocument(data: {
   fileSize?: number;
 }): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const id = generateId();
     const now = new Date();
@@ -291,7 +291,7 @@ export async function updateDocument(
   data: Record<string, any>,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const doc = await db
       .select({ uploaderId: documents.uploaderId })
@@ -344,7 +344,7 @@ export async function deleteDocument(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const doc = await db
       .select({ uploaderId: documents.uploaderId })
@@ -386,7 +386,7 @@ export async function shareDocument(
   shareType: string = "view",
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const doc = await db
       .select({ uploaderId: documents.uploaderId })
@@ -441,7 +441,7 @@ export async function revokeShare(
   shareId: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const share = await db
       .select({
@@ -485,7 +485,7 @@ export async function getDownloadUrl(
   documentId: string,
 ): Promise<ActionResult<{ url: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const doc = await db
       .select({

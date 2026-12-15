@@ -1,3 +1,4 @@
+import { getPlatformAccess } from "@core/access";
 import { NextResponse } from "next/server";
 import { PrivyClient } from "@privy-io/node";
 import { getOrCreateUser } from "@core/database/queries/users";
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
   const user = await getOrCreateUser(claims.user_id);
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
+  }
+
+  if (!(await getPlatformAccess(user.id))?.memberArea) {
+    return NextResponse.json({ error: "Membership required" }, { status: 403 });
   }
 
   // Parse FormData — binary upload, no base64 overhead

@@ -5,7 +5,15 @@ import Navbar from "@components/navbar";
 import Sidebar from "@components/Sidebar";
 import { useSidebar } from "@shared/contexts/SidebarContext";
 
-export function PlatformShell({ children }: { children: ReactNode }) {
+export function PlatformShell({
+  children,
+  ...access
+}: {
+  children: ReactNode;
+  memberArea: boolean;
+  admin: boolean;
+  reviewLearning: boolean;
+}) {
   const { isOpen } = useSidebar();
 
   return (
@@ -17,7 +25,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
       <Navbar />
-      <Sidebar />
+      <Sidebar {...access} />
       <main
         id="main-content"
         className={`pt-5 sm:pt-6 pb-8 min-w-0 transition-[margin] duration-300 ease-in-out ${

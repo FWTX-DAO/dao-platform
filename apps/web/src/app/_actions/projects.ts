@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth, isUserAdmin } from "@/app/_lib/auth";
+import { requireMemberArea, isUserAdmin } from "@/app/_lib/auth";
 import {
   type ActionResult,
   actionSuccess,
@@ -25,7 +25,7 @@ import { revalidatePath } from "next/cache";
 // ============================================================================
 
 export async function getProjects() {
-  await requireAuth();
+  await requireMemberArea();
 
   return db
     .select({
@@ -51,7 +51,7 @@ export async function getProjects() {
 }
 
 export async function getProjectById(id: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   const [project, collaborators] = await Promise.all([
     db
@@ -101,7 +101,7 @@ export async function getProjectById(id: string) {
 }
 
 export async function getProjectUpdates(projectId: string) {
-  await requireAuth();
+  await requireMemberArea();
   return db
     .select({
       id: projectUpdates.id,
@@ -119,7 +119,7 @@ export async function getProjectUpdates(projectId: string) {
 }
 
 export async function getProjectForum(projectId: string) {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
   return forumService.getPostsWithMetadata(user.id, { projectId });
 }
 
@@ -137,7 +137,7 @@ export async function createProject(data: {
   tags?: string;
 }): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const id = generateId();
     const now = new Date();
@@ -180,7 +180,7 @@ export async function updateProject(
   data: Record<string, any>,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const project = await db
       .select({ creatorId: projects.creatorId })
@@ -226,7 +226,7 @@ export async function deleteProject(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     const project = await db
       .select({ creatorId: projects.creatorId })
@@ -253,7 +253,7 @@ export async function joinProject(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     // Check if already a collaborator
     const existing = await db
@@ -308,7 +308,7 @@ export async function leaveProject(
   id: string,
 ): Promise<ActionResult<{ success: boolean }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     // Don't allow creator to leave
     const project = await db
@@ -343,7 +343,7 @@ export async function createProjectUpdate(
   data: { title: string; content: string },
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
 
     // Verify user is a collaborator or creator
     const [project, collab] = await Promise.all([
@@ -393,7 +393,7 @@ export async function createProjectForumPost(
   data: { title: string; content: string; category?: string },
 ): Promise<ActionResult<any>> {
   try {
-    const { user } = await requireAuth();
+    const { user } = await requireMemberArea();
     const result = await forumService.createPost(
       { ...data, category: data.category || "General", projectId },
       user.id,

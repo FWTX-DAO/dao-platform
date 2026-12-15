@@ -28,7 +28,7 @@ export default async function AuthLayout({
   if (
     hasCompletedOnboarding(auth.user.username, member[0], auth.verifiedEmail)
   ) {
-    redirect("/dashboard");
+    redirect("/home");
   }
 
   return <>{children}</>;

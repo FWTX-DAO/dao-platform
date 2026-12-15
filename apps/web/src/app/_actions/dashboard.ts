@@ -1,6 +1,6 @@
 "use server";
 
-import { requireAuth } from "@/app/_lib/auth";
+import { requireMemberArea } from "@/app/_lib/auth";
 import {
   db,
   users,
@@ -14,7 +14,7 @@ import {
 import { sql, eq, desc, isNull, or } from "drizzle-orm";
 
 export async function getDashboardStats() {
-  const { user } = await requireAuth();
+  const { user } = await requireMemberArea();
 
   const [
     totalUsersResult,

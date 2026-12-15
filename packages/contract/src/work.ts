@@ -93,7 +93,7 @@ export const workHome = z.object({
   boards: z.array(boardSummary),
   tasks: z.array(taskRecord),
 });
-export const evidenceUrl = z.httpUrl({ protocol: /^https?$/ });
+export const evidenceUrl = z.url({ protocol: /^https?$/ });
 export const attachmentInput = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("comment"),
