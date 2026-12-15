@@ -1,8 +1,13 @@
+import { learnRouter } from "./routers/learn";
+import { workRouter } from "./routers/work";
+import { ticketProcedure } from "./boards/access";
 import { z } from "zod";
 import { actorSchema } from "@dao/contract/identity";
 import { activeMemberProcedure } from "./procedures";
 
 export const router = {
+  learn: learnRouter,
+  work: { ...workRouter, ticket: ticketProcedure },
   identity: {
     me: activeMemberProcedure
       .route({

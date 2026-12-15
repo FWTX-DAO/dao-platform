@@ -58,17 +58,15 @@ export async function awardPoints(tx: Transaction, award: Award) {
     })
     .where(eq(members.id, award.memberId))
     .returning({ balance: members.contributionPoints });
-  await tx
-    .insert(memberActivities)
-    .values({
-      id: entry.id,
-      memberId: award.memberId,
-      activityType: award.kind,
-      resourceType: award.resourceType,
-      resourceId: award.resourceId,
-      pointsAwarded: award.points,
-      metadata,
-    });
+  await tx.insert(memberActivities).values({
+    id: entry.id,
+    memberId: award.memberId,
+    activityType: award.kind,
+    resourceType: award.resourceType,
+    resourceId: award.resourceId,
+    pointsAwarded: award.points,
+    metadata,
+  });
   return { id: entry.id, inserted: true, balance: updated!.balance };
 }
 

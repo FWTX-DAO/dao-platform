@@ -30,6 +30,7 @@ const csp = [
   `frame-src ${PRIVY_FRAMES.join(' ')} https://challenges.cloudflare.com`,
   [
     "connect-src 'self'",
+    ...(process.env.API_ORIGIN ? [new URL(process.env.API_ORIGIN).origin.replace(/^http/, "ws")] : []),
     'https://auth.privy.io',
     'wss://relay.walletconnect.com',
     'wss://relay.walletconnect.org',

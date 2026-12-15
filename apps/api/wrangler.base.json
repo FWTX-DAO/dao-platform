@@ -20,7 +20,24 @@
   "secrets": {
     "required": [
       "NEXT_PUBLIC_PRIVY_APP_ID",
-      "PRIVY_APP_SECRET"
+      "PRIVY_APP_SECRET",
+      "BOARD_TICKET_SECRET"
     ]
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BOARD_ROOM",
+        "class_name": "BoardRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "BoardRoom"
+      ]
+    }
+  ]
 }

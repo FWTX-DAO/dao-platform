@@ -1,3 +1,5 @@
+export { BoardRoom } from "./boards/room";
+import { mountBoardSocket } from "./boards/routes";
 import { Hono } from "hono";
 import { RPCHandler } from "@orpc/server/fetch";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -32,6 +34,7 @@ const generator = new OpenAPIGenerator({
 });
 const api = new Hono<{ Bindings: Bindings }>();
 
+mountBoardSocket(api);
 api.get("/health", (c) => c.json({ status: "ok" }));
 api.get("/v1/openapi.json", async (c) =>
   c.json(

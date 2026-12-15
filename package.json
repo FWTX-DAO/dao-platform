@@ -26,7 +26,8 @@
     "privy:verify": "dotenv -e .env.production.local -- tsx packages/db/src/verify-privy-prod.ts",
     "db:feature-migration": "bun packages/db/src/referral-migration.ts",
     "points:verify": "bun packages/db/src/verify-points.ts",
-    "learn:sync": "bun packages/content/src/sync.ts"
+    "learn:sync": "bun packages/content/src/sync.ts",
+    "seed:work": "bun packages/core/src/work/seed.ts"
   },
   "devDependencies": {
     "@coinbase/cdp-sdk": "1.60.0",
