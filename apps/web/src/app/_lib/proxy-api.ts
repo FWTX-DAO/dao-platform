@@ -1,44 +1,61 @@
 import { apiOrigin } from "./api-origin";
 
+// The compatibility endpoints use binary uploads, signed webhook payloads and
+// CSV responses. Forward streams byte-for-byte across the web/Worker boundary.
 export async function proxyApi(request: Request) {
-  const incoming = new URL(request.url);
-  const path = incoming.pathname.slice("/api".length);
-  if (!/^\/(rpc|v1)(\/|$)/.test(path))
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/"))
     return new Response(null, { status: 404 });
+  const path = /^\/api\/(rpc|v1)(\/|$)/.test(url.pathname)
+    ? url.pathname.slice(4)
+    : url.pathname;
   const headers = new Headers();
-  for (const name of [
+  for (const key of [
     "authorization",
     "content-type",
     "accept",
+    "stripe-signature",
     "last-event-id",
   ]) {
-    const value = request.headers.get(name);
-    if (value) headers.set(name, value);
+    const value = request.headers.get(key);
+    if (value) headers.set(key, value);
   }
+  if (
+    !headers.has("authorization") &&
+    (url.pathname.startsWith("/api/admin/") || url.pathname === "/api/verify")
+  ) {
+    const token = /(?:^|;\s*)privy-token=([^;\s]+)/.exec(
+      request.headers.get("cookie") ?? "",
+    )?.[1];
+    if (token) headers.set("authorization", `Bearer ${token}`);
+  }
+  const init: RequestInit & { duplex: "half" } = {
+    headers,
+    method: request.method,
+    body: request.body,
+    signal: request.signal,
+    duplex: "half",
+    cache: "no-store",
+    redirect: "error",
+  };
   try {
-    const init: RequestInit & { duplex: "half" } = {
-      headers,
-      method: request.method,
-      body: request.body,
-      duplex: "half",
-      cache: "no-store",
-      redirect: "error",
-      signal: request.signal,
-    };
-    const upstream = await fetch(
-      `${apiOrigin()}${path}${incoming.search}`,
-      init,
-    );
-    const responseHeaders = new Headers({
+    const response = await fetch(`${apiOrigin()}${path}${url.search}`, init);
+    const downstream = new Headers({
       "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
     });
-    for (const name of ["content-type", "retry-after", "www-authenticate"]) {
-      const value = upstream.headers.get(name);
-      if (value) responseHeaders.set(name, value);
+    for (const key of [
+      "content-type",
+      "content-disposition",
+      "retry-after",
+      "www-authenticate",
+    ]) {
+      const value = response.headers.get(key);
+      if (value) downstream.set(key, value);
     }
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: responseHeaders,
+    return new Response(response.body, {
+      status: response.status,
+      headers: downstream,
     });
   } catch {
     return Response.json(

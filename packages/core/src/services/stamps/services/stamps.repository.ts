@@ -1,7 +1,7 @@
 import { db, type Transaction } from "@core/database";
 import { passportStamps, members } from "@core/database/schema";
 import { eq, desc, inArray } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { generateId } from "@utils/id-generator";
 
 export class StampsRepository {
   async create(

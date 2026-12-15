@@ -1,14 +1,11 @@
 "use server";
 
-import { getAuthUser } from "@/app/_lib/auth";
+import { runPlatformAction } from "@/app/_lib/platform-action";
 
 export async function verifySession() {
-  const auth = await getAuthUser();
-  if (!auth) return { authenticated: false, user: null };
-  return { authenticated: true, user: auth.user };
+  return runPlatformAction((client) => client.account.auth.verifySession({}));
 }
 
 export async function getCurrentUser() {
-  const auth = await getAuthUser();
-  return auth?.user ?? null;
+  return runPlatformAction((client) => client.account.auth.getCurrentUser({}));
 }

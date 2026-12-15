@@ -5,7 +5,7 @@ import {
   paymentHistory,
 } from "@core/database/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { generateId } from "@utils/id-generator";
 
 export class SubscriptionsRepository {
   // --- Tiers ---

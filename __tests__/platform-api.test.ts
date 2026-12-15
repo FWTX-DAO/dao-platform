@@ -3,7 +3,13 @@ import { eq, sql } from "drizzle-orm";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import api from "../apps/api/src";
 import { createPlatformClient } from "@/app/_lib/platform-client";
-import { db, users, members, withRequestDatabase } from "@core/database";
+import {
+  db,
+  users,
+  members,
+  referralCodes,
+  withRequestDatabase,
+} from "@core/database";
 import { generateId } from "@utils/id-generator";
 
 const appId = "c000000000000000000000000";
@@ -65,6 +71,17 @@ describe.skipIf(!testUrl)("Worker identity on disposable PostgreSQL", () => {
         input instanceof Request ? input.url : input.toString(),
       );
       if (
+        url.hostname === "api.privy.io" &&
+        url.pathname === `/v1/users/${did}`
+      )
+        return Response.json({
+          id: did,
+          created_at: 1,
+          linked_accounts: [
+            { type: "email", address: "member@example.test", verified_at: 1 },
+          ],
+        });
+      if (
         url.hostname !== "api.privy.io" ||
         url.pathname !== `/v1/apps/${appId}/jwks.json`
       )
@@ -83,6 +100,9 @@ describe.skipIf(!testUrl)("Worker identity on disposable PostgreSQL", () => {
     globalThis.fetch = originalFetch;
     await withRequestDatabase(testUrl!, async (database) => {
       await database.delete(members).where(eq(members.id, memberId));
+      await database
+        .delete(referralCodes)
+        .where(eq(referralCodes.userId, userId));
       await database.delete(users).where(eq(users.id, userId));
     });
   });
@@ -123,6 +143,27 @@ describe.skipIf(!testUrl)("Worker identity on disposable PostgreSQL", () => {
       ((request: Request) => api.fetch(request, env)) as typeof fetch,
     );
     expect(await client.identity.me({})).toEqual(actor);
+  });
+
+  test("account SSR resolves the verified provider email and typed profile, and enforces member access", async () => {
+    const bearer = await token();
+    const client = createPlatformClient(
+      "https://dao.test/rpc",
+      async () => bearer,
+      ((request: Request) => api.fetch(request, env)) as typeof fetch,
+    );
+    const session = await client.account.session({});
+    expect(session?.verifiedEmail).toBe("member@example.test");
+    expect(session?.member?.id).toBe(memberId);
+    const profile = await client.account.users.getUserProfile({});
+    expect(profile.value.id).toBe(userId);
+    expect(profile.value.createdAt).toBeInstanceOf(Date);
+    await expect(
+      client.account.dashboard.getDashboardStats({}),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      data: { redirect: "/learn" },
+    });
   });
 
   test("a foreign audience, unknown identity and suspended member cannot obtain a session", async () => {

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db, referralCodes } from "@core/database";
+import { getPlatformClient } from "@/app/_lib/platform-server";
 import {
   REFERRAL_COOKIE,
   normalizeReferralCode,
@@ -14,11 +13,10 @@ export async function GET(
 ) {
   const code = normalizeReferralCode((await params).code);
   if (!code) return new NextResponse("Invitation not found", { status: 404 });
-  const [row] = await db
-    .select({ code: referralCodes.code })
-    .from(referralCodes)
-    .where(eq(referralCodes.code, code));
-  if (!row) return new NextResponse("Invitation not found", { status: 404 });
+  const exists = await (
+    await getPlatformClient()
+  ).account.referralExists({ code });
+  if (!exists) return new NextResponse("Invitation not found", { status: 404 });
   const destination = referralLandingUrl(
     request.url,
     process.env.NEXT_PUBLIC_APP_URL,

@@ -1,7 +1,7 @@
 import { db } from "@core/database";
 import { forumPosts, users, forumVotes } from "@core/database/schema";
 import { eq, sql, isNull, and, desc } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { generateId } from "@utils/id-generator";
 import type {
   CreatePostInput,
   PostFilters,

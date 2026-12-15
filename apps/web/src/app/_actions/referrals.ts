@@ -1,9 +1,9 @@
 "use server";
 
-import { requireMemberArea } from "@/app/_lib/auth";
-import { referralsRepository } from "@services/referrals";
+import { runPlatformAction } from "@/app/_lib/platform-action";
 
 export async function getReferralSummary() {
-  const { user } = await requireMemberArea();
-  return referralsRepository.getSummary(user.id);
+  return runPlatformAction((client) =>
+    client.account.referrals.getReferralSummary({}),
+  );
 }
