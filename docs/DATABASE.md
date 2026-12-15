@@ -33,6 +33,8 @@ Reports are private files under ignored `tmp/production-preflight/`. They includ
 
 The 2026-10-26 production audit found all 280 baseline columns from migration `0002`, but an empty `drizzle.__drizzle_migrations` table. **Do not run the generic `db:migrate` or `db:push` against that database.** The targeted referral migration runner applies only `0003` and `0004` in one transaction, verifies the backfill, and leaves the existing migration journal unchanged. It requires a reviewed SQL hash and target fingerprint for apply. Baseline journal reconciliation is separate work; the ordinary migrator remains unsuitable until then.
 
+`0006_member_identity_uniques.sql` records two unique indexes that production already had but the repository did not: one member per email and one account per wallet, both ignoring case. A 2026-12-15 comparison found no other index differences. It needs no production run; new and restored databases get the indexes from it.
+
 See [the release runbook](./VERIFIED_EMAIL_REFERRALS.md) for deployment order, cleanup safeguards, and validation.
 
 ## Identity rules

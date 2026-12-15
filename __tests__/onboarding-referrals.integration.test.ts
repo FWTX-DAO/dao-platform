@@ -395,6 +395,26 @@ describe.skipIf(!testUrl)(
       expect(await store.db.select().from(store.referrals)).toHaveLength(1);
     });
 
+    test("two accounts finishing with the same email at once create one member, and the winner can retry", async () => {
+      const accounts = [await newUser(), await newUser()];
+      const finish = (index: number) =>
+        onboarding.completeMemberOnboarding(
+          accounts[index]!.id,
+          profile(`racer${index}`, "racer@example.test"),
+          "racer@example.test",
+        );
+      const results = await Promise.allSettled([finish(0), finish(1)]);
+      const winner = results.findIndex((r) => r.status === "fulfilled");
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const completed = await store.db
+        .select({ userId: store.members.userId })
+        .from(store.members)
+        .where(eq(store.members.email, "racer@example.test"));
+      expect(completed).toEqual([{ userId: accounts[winner]!.id }]);
+      await finish(winner);
+      await expect(finish(1 - winner)).rejects.toThrow("existing member");
+    });
+
     test("self referral through the same verified email is rejected", async () => {
       const setup = await invitation();
       await expect(

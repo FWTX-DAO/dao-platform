@@ -8,6 +8,7 @@ import {
   primaryKey,
   index,
   check,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
@@ -34,6 +35,10 @@ export const users = pgTable(
       "users_no_default_username",
       sql`${table.username} IS NULL OR btrim(${table.username}) !~* '^user_'`,
     ),
+    // One account per wallet, whatever the address casing.
+    uniqueIndex("users_wallet_address_lower_uniq")
+      .on(sql`lower(${table.walletAddress})`)
+      .where(sql`${table.walletAddress} IS NOT NULL`),
   ],
 );
 
@@ -232,6 +237,10 @@ export const members = pgTable(
       "members_completed_email_check",
       sql`${table.onboardingStatus} <> 'completed' OR (${table.email} IS NOT NULL AND length(btrim(${table.email})) > 0)`,
     ),
+    // One member per email. Onboarding checks first; this settles a race.
+    uniqueIndex("members_email_lower_uniq")
+      .on(sql`lower(${table.email})`)
+      .where(sql`${table.email} IS NOT NULL`),
     index("idx_members_user_id").on(table.userId),
     index("idx_members_status").on(table.status),
     index("idx_members_onboarding_status").on(table.onboardingStatus),
