@@ -16,7 +16,8 @@ export async function getMyStamps(ctx: ActionContext) {
 }
 
 export async function getMemberStamps(ctx: ActionContext, memberId: string) {
-  await ctx.requireMemberArea();
+  const auth = await ctx.requireMemberArea();
+  if (auth.access?.memberId !== memberId) await ctx.requirePaidMember();
   return stampsService.getStampsForMember(memberId);
 }
 

@@ -10,6 +10,7 @@ import * as subscriptions from "@core/platform/actions/subscriptions";
 import * as dashboard from "@core/platform/actions/dashboard";
 import { memberProfileInput, onboardingInput } from "./account-inputs";
 import { recordId } from "@dao/contract/work";
+import { memberDirectoryInput } from "@dao/contract/members";
 import { IssueStampsSchema } from "@services/stamps/types";
 import { publicProcedure } from "../procedures";
 import { requestActions } from "./action";
@@ -60,6 +61,9 @@ export const account = {
   members: {
     listMembers: platformAction(z.strictObject({}), (ctx) =>
       members.listMembers(ctx),
+    ),
+    directory: platformAction(memberDirectoryInput, (ctx, input) =>
+      members.listMemberDirectory(ctx, input),
     ),
     getMemberProfile: platformAction(z.strictObject({}), (ctx) =>
       members.getMemberProfile(ctx),

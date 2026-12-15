@@ -17,7 +17,7 @@ export async function getMyActivities(
 }
 
 export async function getPlatformFeed(ctx: ActionContext, limit?: number) {
-  await ctx.requireMemberArea();
+  await ctx.requirePaidMember();
   return activitiesService.getPlatformFeed(limit);
 }
 
@@ -26,6 +26,8 @@ export async function getMemberActivities(
   memberId: string,
   options?: { type?: string; limit?: number; offset?: number },
 ) {
-  await ctx.requireMemberArea();
+  // Members may read their own history; other members' needs a paid membership.
+  const auth = await ctx.requireMemberArea();
+  if (auth.access?.memberId !== memberId) await ctx.requirePaidMember();
   return activitiesService.getActivityFeed(memberId, options);
 }

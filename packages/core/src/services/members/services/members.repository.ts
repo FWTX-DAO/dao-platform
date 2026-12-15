@@ -253,7 +253,7 @@ export class MembersRepository {
         or(
           like(members.firstName, term),
           like(members.lastName, term),
-          like(members.skills, term),
+          sql`${members.skills}::text like ${term}`,
           like(members.industry, term),
         )!,
       );

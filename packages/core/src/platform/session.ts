@@ -70,6 +70,13 @@ export function createActionContext(
       if (!auth.access?.memberArea) throw new AccessRedirect("/learn");
       return auth;
     },
+    /** Paid, active members and admins may see other members. */
+    async requirePaidMember() {
+      const auth = await requireAuth();
+      if (!auth.access?.paidTier && !auth.access?.admin)
+        throw new AccessRedirect("/home");
+      return auth;
+    },
     async isUserAdmin(userId: string) {
       const auth = await getAuthUser();
       return auth?.user.id === userId && !!auth.access?.admin;

@@ -61,7 +61,13 @@ export function useEntitlements(): Entitlements {
       submitBounty: hasPaidAccess,
       uploadDocument: hasPaidAccess,
       createMeetingNote: hasPaidAccess,
-      accessDirectory: hasPaidAccess,
+      // The directory is for paying members; admins keep access.
+      accessDirectory:
+        isPaid ||
+        (profile?.roleNames?.some((r) =>
+          ["admin", "council_member", "screener"].includes(r),
+        ) ??
+          false),
     },
   };
 }

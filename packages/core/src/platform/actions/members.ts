@@ -28,12 +28,17 @@ import {
   memberRoles,
   roles,
 } from "@core/database";
-import { eq, and, sql, desc, inArray, isNull } from "drizzle-orm";
+import { eq, and, or, sql, asc, desc, inArray, isNull } from "drizzle-orm";
+import type { z } from "zod";
+import type {
+  memberDirectoryInput,
+  MemberDirectoryPage,
+} from "@dao/contract/members";
 import { verifyMessage } from "viem";
 import { PrivyClient } from "@privy-io/node";
 
 export async function listMembers(ctx: ActionContext) {
-  await ctx.requireMemberArea();
+  await ctx.requirePaidMember();
 
   // Main member data with tier
   const rows = await db
@@ -123,6 +128,131 @@ export async function listMembers(ctx: ActionContext) {
       roleNames: memberRoleList.map((r) => r.displayName || r.name),
     };
   });
+}
+
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => "\\" + c);
+
+/**
+ * One page of the member directory. Only paid members and admins may browse
+ * other members; search, standing and order run in the database.
+ */
+export async function listMemberDirectory(
+  ctx: ActionContext,
+  input: z.output<typeof memberDirectoryInput>,
+): Promise<MemberDirectoryPage> {
+  await ctx.requirePaidMember();
+  const { page, pageSize, query, standing, sort, descending } = input;
+  const paid = sql<boolean>`coalesce(${membershipTiers.priceCents} > 0 and ${membershipTiers.isActive}, false)`;
+  const visible = and(
+    eq(members.status, "active"),
+    or(isNull(members.expiresAt), sql`${members.expiresAt} > now()`),
+    query
+      ? sql`concat_ws(' ', ${users.username}, ${members.firstName}, ${members.lastName}, ${members.jobTitle}, ${members.employer}, ${members.city}, ${members.state}, ${members.industry}) ilike ${"%" + escapeLike(query) + "%"}`
+      : undefined,
+  );
+  const direction = descending ? desc : asc;
+  const order =
+    sort === "name"
+      ? direction(
+          sql`lower(coalesce(nullif(concat_ws(' ', ${members.firstName}, ${members.lastName}), ''), ${users.username}, ''))`,
+        )
+      : sort === "joined"
+        ? direction(members.joinedAt)
+        : direction(members.contributionPoints);
+  const [[counts], rows] = await Promise.all([
+    db
+      .select({
+        all: sql<number>`count(*)::int`,
+        member: sql<number>`(count(*) filter (where ${paid}))::int`,
+      })
+      .from(members)
+      .innerJoin(users, eq(members.userId, users.id))
+      .leftJoin(membershipTiers, eq(members.currentTierId, membershipTiers.id))
+      .where(visible),
+    db
+      .select({
+        id: members.id,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+        firstName: members.firstName,
+        lastName: members.lastName,
+        jobTitle: members.jobTitle,
+        employer: members.employer,
+        city: members.city,
+        state: members.state,
+        industry: members.industry,
+        bio: users.bio,
+        skills: members.skills,
+        civicInterests: members.civicInterests,
+        availability: members.availability,
+        linkedinUrl: members.linkedinUrl,
+        twitterUrl: members.twitterUrl,
+        githubUrl: members.githubUrl,
+        websiteUrl: members.websiteUrl,
+        walletAddress: users.walletAddress,
+        contributionPoints: members.contributionPoints,
+        votingPower: members.votingPower,
+        joinedAt: members.joinedAt,
+        paid,
+        tierDisplayName: membershipTiers.displayName,
+      })
+      .from(members)
+      .innerJoin(users, eq(members.userId, users.id))
+      .leftJoin(membershipTiers, eq(members.currentTierId, membershipTiers.id))
+      .where(
+        and(
+          visible,
+          standing === "member"
+            ? paid
+            : standing === "observer"
+              ? sql`not ${paid}`
+              : undefined,
+        ),
+      )
+      .orderBy(order, asc(members.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+  ]);
+  const roleRows = rows.length
+    ? await db
+        .select({
+          memberId: memberRoles.memberId,
+          name: roles.name,
+          displayName: roles.displayName,
+          level: roles.level,
+        })
+        .from(memberRoles)
+        .innerJoin(roles, eq(memberRoles.roleId, roles.id))
+        .where(
+          and(
+            eq(memberRoles.isActive, true),
+            inArray(
+              memberRoles.memberId,
+              rows.map((r) => r.id),
+            ),
+          ),
+        )
+        .orderBy(desc(roles.level))
+    : [];
+  const all = counts?.all ?? 0,
+    member = counts?.member ?? 0;
+  return {
+    page,
+    pageSize,
+    total:
+      standing === "all" ? all : standing === "member" ? member : all - member,
+    counts: { all, member, observer: all - member },
+    rows: rows.map(({ paid: isPaid, joinedAt, ...row }) => {
+      const held = roleRows.filter((r) => r.memberId === row.id);
+      return {
+        ...row,
+        joinedAt: joinedAt.toISOString(),
+        standing: isPaid ? "member" : "observer",
+        highestRole: held[0]?.name ?? "guest",
+        roleNames: held.map((r) => r.displayName || r.name),
+      };
+    }),
+  };
 }
 
 export async function getMemberProfile(ctx: ActionContext) {
@@ -264,7 +394,7 @@ export async function searchMembers(
     offset?: number;
   },
 ) {
-  await ctx.requireMemberArea();
+  await ctx.requirePaidMember();
   return membersService.searchMembers(filters);
 }
 

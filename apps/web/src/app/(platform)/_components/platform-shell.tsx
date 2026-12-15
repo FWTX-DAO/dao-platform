@@ -11,6 +11,7 @@ export function PlatformShell({
 }: {
   children: ReactNode;
   memberArea: boolean;
+  paidMember: boolean;
   admin: boolean;
   reviewLearning: boolean;
 }) {

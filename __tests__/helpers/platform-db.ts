@@ -48,7 +48,7 @@ export async function createPlatformTestDb(baseUrl: string) {
       .filter((f) => /^\d+_.*\.sql$/.test(f))
       .sort())
       await pool.query(await Bun.file(join(migrations, file)).text());
-    return { db: drizzle(pool, { schema }), pool, dispose };
+    return { db: drizzle(pool, { schema }), pool, url: url.href, dispose };
   } catch (err) {
     await dispose();
     throw err;

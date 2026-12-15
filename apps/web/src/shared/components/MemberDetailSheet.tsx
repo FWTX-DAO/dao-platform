@@ -23,10 +23,10 @@ import {
   Check,
 } from "lucide-react";
 import { useState, useCallback } from "react";
-import type { Member } from "@hooks/useMembers";
+import type { MemberDirectoryRow } from "@dao/contract/members";
 
 interface MemberDetailSheetProps {
-  member: Member | null;
+  member: MemberDirectoryRow | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -137,8 +137,7 @@ export function MemberDetailSheet({
 
           {/* Standing indicators */}
           <div className="flex items-center gap-2 mt-3">
-            {member.standingTier === "monthly" ||
-            member.standingTier === "annual" ? (
+            {member.standing === "member" ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                 <Crown className="w-3.5 h-3.5 text-amber-500" />

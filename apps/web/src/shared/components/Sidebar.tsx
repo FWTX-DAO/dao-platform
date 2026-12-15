@@ -136,10 +136,12 @@ UserAvatar.displayName = "UserAvatar";
 
 function Sidebar({
   memberArea,
+  paidMember,
   admin: isAdmin,
   reviewLearning,
 }: {
   memberArea: boolean;
+  paidMember: boolean;
   admin: boolean;
   reviewLearning: boolean;
 }) {
@@ -220,20 +222,24 @@ function Sidebar({
       {memberArea && (
         <CollapsibleSection title="Community" defaultOpen={false}>
           <div className="space-y-1">
-            <Link
-              href="/members"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <Users className="mr-3 h-4 w-4" />
-              Members
-            </Link>
-            <Link
-              href="/activity"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <Activity className="mr-3 h-4 w-4" />
-              Activity
-            </Link>
+            {paidMember && (
+              <Link
+                href="/members"
+                className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+              >
+                <Users className="mr-3 h-4 w-4" />
+                Members
+              </Link>
+            )}
+            {paidMember && (
+              <Link
+                href="/activity"
+                className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
+              >
+                <Activity className="mr-3 h-4 w-4" />
+                Activity
+              </Link>
+            )}
             <a
               href="https://t.me/fwtxdao"
               target="_blank"

@@ -26,6 +26,7 @@ export default async function PlatformLayout({
   return (
     <PlatformShell
       memberArea={access?.memberArea ?? false}
+      paidMember={!!(access?.paidTier || access?.admin)}
       admin={access?.admin ?? false}
       reviewLearning={access?.reviewLearning ?? false}
     >

@@ -150,7 +150,7 @@ export function DashboardClient() {
           </nav>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Link
-              href="/members"
+              href={can.accessDirectory ? "/members" : "/billing"}
               className="bg-white shadow-xs hover:shadow-md rounded-lg p-6 transition-shadow cursor-pointer border border-gray-100 hover:border-violet-200 focus-visible:ring-2 focus-visible:ring-dao-gold focus-visible:outline-hidden"
             >
               <div className="flex items-center">
@@ -622,7 +622,11 @@ export function DashboardClient() {
             </div>
           </div>
 
-          <ActivityFeed variant="platform" limit={5} showHeader />
+          <ActivityFeed
+            variant={can.accessDirectory ? "platform" : "personal"}
+            limit={5}
+            showHeader
+          />
         </>
       )}
     </div>
