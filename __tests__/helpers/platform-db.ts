@@ -1,10 +1,8 @@
 import { Client, Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { getTableConfig } from "drizzle-orm/pg-core";
 import { join, resolve } from "node:path";
 import { readdir } from "node:fs/promises";
 import { generateId } from "@utils/id-generator";
-import { talentProfiles } from "@core/database/talent-schema";
 import * as schema from "@core/database/schema";
 
 // Each suite gets its own physical database. The legacy suite truncates rows
@@ -37,12 +35,11 @@ export async function createPlatformTestDb(baseUrl: string) {
     }
   }
   try {
-    const columns = getTableConfig(talentProfiles).columns.map(
-      (c) => `"${c.name}" ${c.getSQLType()}`,
+    const talentMigration = resolve(
+      import.meta.dir,
+      "../../apps/talent/db/migrations/001_create_talent_profiles.sql",
     );
-    await pool.query(
-      `create schema talent;create table talent.profiles (${columns.join(",")});create unique index on talent.profiles(lower(email))`,
-    );
+    await pool.query(await Bun.file(talentMigration).text());
     const migrations = resolve(
       import.meta.dir,
       "../../packages/db/src/migrations",

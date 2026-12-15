@@ -215,8 +215,18 @@ export async function exportReport(
 ) {
   allow(actor, true);
   const report = await staffReport(db, actor, memberId);
-  if (format === "json")
-    return { content: JSON.stringify(report, null, 2), format };
+  const content =
+    format === "json" ? JSON.stringify(report, null, 2) : reportCsv(report);
+  await addNote(
+    db,
+    actor,
+    memberId,
+    "Exported learner report as " + format.toUpperCase(),
+  );
+  return { format, content };
+}
+
+function reportCsv(report: Awaited<ReturnType<typeof staffReport>>) {
   const rows = (
     [
       ["courses", report.courses],
@@ -235,18 +245,15 @@ export async function exportReport(
       })),
     ),
   );
-  return {
-    format,
-    content: toCsv(
-      [
-        { header: "Member ID", value: () => report.member.id },
-        { header: "Learner", value: () => report.member.name },
-        { header: "Section", value: (r) => r.section },
-        { header: "Record", value: (r) => r.record },
-        { header: "Field", value: (r) => r.field },
-        { header: "Value", value: (r) => r.value },
-      ],
-      rows,
-    ),
-  };
+  return toCsv(
+    [
+      { header: "Member ID", value: () => report.member.id },
+      { header: "Learner", value: () => report.member.name },
+      { header: "Section", value: (r) => r.section },
+      { header: "Record", value: (r) => r.record },
+      { header: "Field", value: (r) => r.field },
+      { header: "Value", value: (r) => r.value },
+    ],
+    rows,
+  );
 }

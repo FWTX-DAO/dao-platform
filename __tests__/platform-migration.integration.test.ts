@@ -3,8 +3,6 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Client } from "pg";
-import { getTableConfig } from "drizzle-orm/pg-core";
-import { talentProfiles } from "../packages/db/src/talent-schema";
 import { generateId } from "../packages/shared/src/utils/id-generator";
 
 const baseUrl = process.env.DAO_TEST_DATABASE_URL;
@@ -34,13 +32,11 @@ describe.skipIf(!baseUrl)("targeted platform migration", () => {
       .filter((name) => /^000[0-4]_.*\.sql$/.test(name))
       .sort())
       await db.query(await Bun.file(join(migrations, file)).text());
-    // Talent owns its own migration history. Model its published read contract
-    // and email conflict target separately from the platform migration.
-    const columns = getTableConfig(talentProfiles).columns.map(
-      (col) => `"${col.name}" ${col.getSQLType()}`,
+    await db.query(
+      await Bun.file(
+        resolve("apps/talent/db/migrations/001_create_talent_profiles.sql"),
+      ).text(),
     );
-    await db.query(`CREATE SCHEMA talent; CREATE TABLE talent.profiles (${columns.join(",")});
-      CREATE UNIQUE INDEX ON talent.profiles (lower(email))`);
     directory = await mkdtemp(join(tmpdir(), "dao-platform-test-"));
     envFile = join(directory, "operations.env");
     await writeFile(envFile, `DATABASE_URL=${url.href}\n`, { mode: 0o600 });
