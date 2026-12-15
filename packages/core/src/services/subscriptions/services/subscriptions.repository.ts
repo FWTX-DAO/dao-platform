@@ -1,5 +1,6 @@
 import { db } from "@core/database";
 import {
+  members,
   membershipTiers,
   subscriptions,
   paymentHistory,
@@ -44,6 +45,13 @@ export class SubscriptionsRepository {
       .from(subscriptions)
       .where(eq(subscriptions.memberId, memberId))
       .orderBy(desc(subscriptions.createdAt));
+  }
+
+  async clearMemberTier(memberId: string) {
+    await db
+      .update(members)
+      .set({ currentTierId: null, updatedAt: new Date() })
+      .where(eq(members.id, memberId));
   }
 
   async findActiveByMember(memberId: string) {

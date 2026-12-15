@@ -8,6 +8,9 @@ import { activitiesService } from "@services/activities";
 import Stripe from "stripe";
 import { processMembershipInvoice } from "./membership-invoice.service";
 
+// Stripe has stopped collecting on these. past_due keeps access while Stripe retries.
+const ENDED_STATUSES = new Set(["unpaid", "canceled", "incomplete_expired"]);
+
 export class SubscriptionsService {
   private _stripe: Stripe | null = null;
 
@@ -20,6 +23,14 @@ export class SubscriptionsService {
       });
     }
     return this._stripe;
+  }
+
+  /** Return the member to guest standing unless another subscription is active. */
+  private async endPaidAccess(memberId: string) {
+    if (await this.repository.findActiveByMember(memberId)) return;
+    await rbacService.revokeRole(memberId, "member");
+    await rbacService.assignRole(memberId, "guest");
+    await this.repository.clearMemberTier(memberId);
   }
 
   async getActiveTiers() {
@@ -124,6 +135,10 @@ export class SubscriptionsService {
             currentPeriodEnd: new Date(item.current_period_end * 1000),
           }),
         });
+        // Unpaid subscriptions can stay undeleted indefinitely, depending on
+        // the Stripe retry settings, so end paid standing here too.
+        if (ENDED_STATUSES.has(stripeSub.status))
+          await this.endPaidAccess(sub.memberId);
         break;
       }
 
@@ -138,15 +153,7 @@ export class SubscriptionsService {
           canceledAt: new Date(),
         });
 
-        // Downgrade RBAC: revoke member role, assign guest
-        await rbacService.revokeRole(sub.memberId, "member");
-        await rbacService.assignRole(sub.memberId, "guest");
-
-        // Reset member tier to null
-        await db
-          .update(members)
-          .set({ currentTierId: null, updatedAt: new Date() })
-          .where(eq(members.id, sub.memberId));
+        await this.endPaidAccess(sub.memberId);
         break;
       }
 
