@@ -1,53 +1,26 @@
 "use client";
 
-import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   useSubscriptionTiers,
   useActiveSubscription,
   useCreateCheckout,
   useCreatePortalSession,
 } from "@hooks/useSubscriptions";
-import { queryKeys } from "@shared/constants/query-keys";
 import SubscriptionCard from "@components/SubscriptionCard";
 
 export default function SubscriptionsPage() {
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
 
   const { data: tiers = [], isLoading: tiersLoading } = useSubscriptionTiers();
   const { data: subscription, isLoading: subLoading } = useActiveSubscription();
   const checkout = useCreateCheckout();
   const portal = useCreatePortalSession();
 
-  const success = searchParams.get("success") === "true";
   const canceled = searchParams.get("canceled") === "true";
   // Onboarding sends members here with their plan when checkout did not open.
   const retryPlan =
     searchParams.get("checkout") === "failed" ? searchParams.get("plan") : null;
-
-  // Invalidate + poll caches when returning from Stripe checkout.
-  // The webhook is async so the subscription may not be recorded yet on first fetch.
-  useEffect(() => {
-    if (!success) return;
-
-    const invalidateAll = () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.active(),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.profile() });
-    };
-
-    // Immediate invalidation
-    invalidateAll();
-
-    // Poll a few times to catch webhook delay (2s, 5s, 10s)
-    const timers = [2000, 5000, 10000].map((ms) =>
-      setTimeout(invalidateAll, ms),
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [success, queryClient]);
 
   const isLoading = tiersLoading || subLoading;
   // Stripe is still billing these, but only active and trialing carry paid standing.
@@ -73,15 +46,6 @@ export default function SubscriptionsPage() {
         Choose a membership tier that reflects your commitment to the Fort Worth
         DAO mission
       </p>
-
-      {success && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-          <p className="text-sm font-medium text-green-800">
-            Welcome aboard! Your membership is being activated. It may take a
-            moment to reflect.
-          </p>
-        </div>
-      )}
 
       {canceled && (
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">

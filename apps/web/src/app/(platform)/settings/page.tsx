@@ -395,7 +395,7 @@ function WalletSection() {
 
 // ── Main Settings Page ──
 export default function SettingsPage() {
-  const { user: privyUser, linkEmail } = usePrivy();
+  const { user: privyUser } = usePrivy();
   const { data: profile, isLoading } = useProfile();
   const updateMemberProfile = useUpdateProfile();
 
@@ -831,22 +831,9 @@ export default function SettingsPage() {
         >
           Manage Talent and GitHub connections
         </Link>
-        <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
-          <div>
-            <p className="text-sm font-medium text-gray-700">Email</p>
-            <p className="text-xs text-gray-500">
-              {privyUser?.email?.address || "Not connected"}
-            </p>
-          </div>
-          {!privyUser?.email && (
-            <button
-              type="button"
-              onClick={linkEmail}
-              className="text-sm text-violet-600 hover:text-violet-700 font-medium"
-            >
-              Link Email
-            </button>
-          )}
+        <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+          <p className="text-sm font-medium text-gray-700">Email</p>
+          <p className="text-xs text-gray-500">{privyUser?.email?.address}</p>
         </div>
       </Section>
 

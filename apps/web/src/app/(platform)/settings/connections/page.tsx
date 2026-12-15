@@ -19,7 +19,7 @@ export default function ConnectionsPage() {
     enabled: ready,
   });
   const [providerError, setProviderError] = useState("");
-  const { linkGithub, linkEmail } = useLinkAccount({
+  const { linkGithub } = useLinkAccount({
     onSuccess: () => {
       setProviderError("");
       void info.refetch();
@@ -82,26 +82,19 @@ export default function ConnectionsPage() {
             ) : (
               <>
                 <p className="text-sm text-gray-700">
-                  Verify the email you used for your questionnaire to match a
-                  Talent profile.
+                  No Talent profile matches your account email
+                  {user?.email ? ` (${user.email.address})` : ""}. Use the same
+                  email on the Talent questionnaire and it appears here once
+                  reviewed.
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => linkEmail()}
-                  >
-                    Verify an email
-                  </Button>
-                  <a
-                    href="https://talent.fwtx.city"
-                    className="text-sm underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open Talent Network
-                  </a>
-                </div>
+                <a
+                  href="https://talent.fwtx.city"
+                  className="text-sm underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Talent Network
+                </a>
               </>
             )}
           </section>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { LearningCredentials } from "./learning-credentials";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useProfile } from "@shared/hooks/useProfile";
 import { PassportFull } from "@components/passport";
@@ -17,6 +17,7 @@ import { EmptyState } from "@components/ui/empty-state";
 import { Skeleton } from "@components/ui/skeleton";
 
 export default function PassportPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { data: profile, isLoading, isError, refetch } = useProfile();
@@ -24,7 +25,8 @@ export default function PassportPage() {
 
   const success = searchParams.get("success") === "true";
 
-  // Invalidate + poll caches when returning from Stripe checkout
+  // Stripe returns here before its webhook may have landed. Refresh the cached
+  // profile and the server-rendered navigation until paid access shows up.
   useEffect(() => {
     if (!success) return;
 
@@ -36,6 +38,7 @@ export default function PassportPage() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.dashboard.membership(),
       });
+      router.refresh();
     };
 
     invalidateAll();
@@ -43,7 +46,7 @@ export default function PassportPage() {
       setTimeout(invalidateAll, ms),
     );
     return () => timers.forEach(clearTimeout);
-  }, [success, queryClient]);
+  }, [success, queryClient, router]);
 
   if (isLoading) {
     return (
