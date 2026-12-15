@@ -13,7 +13,6 @@ import type { PassportData } from "@components/passport";
 import { PlanSelector } from "./plan-selector";
 import { getVerifiedEmail } from "@utils/verified-email";
 import { validateUsernameFormat } from "@utils/onboarding";
-import { useSubscriptionTiers } from "@shared/hooks/useSubscriptions";
 
 const DEFAULT_STEPS = ["Identity", "About you", "Membership"] as const;
 const CHECK_IN_STEPS = ["Identity", "About you"] as const;
@@ -134,7 +133,6 @@ export function OnboardingForm({
   const [showPassportReveal, setShowPassportReveal] = useState(false);
   const [passportData, setPassportData] = useState<PassportData | null>(null);
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null);
-  const { data: tiers = [] } = useSubscriptionTiers();
   const isCheckInFlow = searchParams.get("intent") === "check-in";
   const returnTo = getSafeReturnTo(searchParams.get("returnTo"));
   const steps = isProfileRepair
@@ -189,45 +187,46 @@ export function OnboardingForm({
   // Shown on the passport; the server syncs the wallet from Privy itself.
   const privyEthWallet = getPreferredEthWallet(user?.linkedAccounts);
 
-  const handlePostOnboarding = async () => {
+  const handlePostOnboarding = () => {
     if (isCheckInFlow) {
       const target = new URL(returnTo, window.location.origin);
       target.searchParams.set("auto", "1");
       router.push(`${target.pathname}${target.search}${target.hash}`);
       return;
     }
+    router.push("/home");
+  };
 
-    if (selectedTierId) {
-      // Paid tier selected — redirect to Stripe Checkout
-      try {
-        const accessToken = await getAccessToken();
-        const res = await fetch("/api/subscriptions/checkout", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ tierId: selectedTierId }),
-        });
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-          return;
-        }
-        // Checkout returned but no URL — show the error
-        console.error(
-          "[onboarding] Checkout failed:",
-          data.error || "No checkout URL returned",
-        );
-        setGlobalError(
-          data.error || "Could not start checkout. Redirecting to dashboard.",
-        );
-      } catch (err) {
-        console.error("[onboarding] Checkout request failed:", err);
-        setGlobalError(
-          "Could not connect to payment service. Redirecting to dashboard.",
-        );
+  // Paid plans go straight to Stripe; the passport shows after payment.
+  const startCheckout = async (tierId: string) => {
+    try {
+      const accessToken = await getAccessToken();
+      const res = await fetch("/api/subscriptions/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ tierId }),
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+        return;
       }
+      // Checkout returned but no URL — show the error
+      console.error(
+        "[onboarding] Checkout failed:",
+        data.error || "No checkout URL returned",
+      );
+      setGlobalError(
+        data.error || "Could not start checkout. Redirecting to dashboard.",
+      );
+    } catch (err) {
+      console.error("[onboarding] Checkout request failed:", err);
+      setGlobalError(
+        "Could not connect to payment service. Redirecting to dashboard.",
+      );
     }
     // Small delay so user can see the error before redirect
     await new Promise((r) => setTimeout(r, 2000));
@@ -285,14 +284,18 @@ export function OnboardingForm({
         router.refresh();
         return;
       }
+      if (selectedTierId && !isCheckInFlow) {
+        await startCheckout(selectedTierId);
+        return;
+      }
+      // Free observers see their passport now; paid standing starts after payment.
       setPassportData({
         avatarUrl: null,
         username: formData.username,
         firstName: formData.firstName,
         lastName: formData.lastName,
         memberId: onboardingResult.data.memberId || "PENDING",
-        membershipType:
-          selectedTierId && !isCheckInFlow ? "member" : "observer",
+        membershipType: "observer",
         joinedAt: new Date().toISOString(),
         contributionPoints: 0,
         votingPower: 0,
@@ -301,12 +304,8 @@ export function OnboardingForm({
         city: formData.city || null,
         state: formData.state || null,
         walletAddress: privyEthWallet?.address || null,
-        tierDisplayName:
-          selectedTierId && !isCheckInFlow
-            ? tiers.find((t) => t.id === selectedTierId)?.displayName ||
-              "Member"
-            : "Observer",
-        roleNames: [selectedTierId && !isCheckInFlow ? "member" : "guest"],
+        tierDisplayName: "Observer",
+        roleNames: ["guest"],
       });
       setShowPassportReveal(true);
     } catch (err: any) {
