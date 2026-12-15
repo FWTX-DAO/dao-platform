@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -821,6 +822,12 @@ export default function SettingsPage() {
 
       {/* Connected Accounts */}
       <Section title="Connected Accounts" icon={<Mail className="w-5 h-5" />}>
+        <Link
+          href="/settings/connections"
+          className="inline-block mb-3 text-sm font-medium underline"
+        >
+          Manage Talent and GitHub connections
+        </Link>
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
           <div>
             <p className="text-sm font-medium text-gray-700">Email</p>

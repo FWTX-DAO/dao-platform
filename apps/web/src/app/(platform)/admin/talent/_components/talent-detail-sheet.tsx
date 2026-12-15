@@ -1,5 +1,6 @@
 "use client";
 
+import { VerifiedConnections } from "./verified-connections";
 import { useCallback, useState } from "react";
 import {
   Briefcase,
@@ -194,6 +195,9 @@ export function TalentDetailSheet({
           )}
         </Section>
 
+        <Section title="Account verification">
+          <VerifiedConnections key={profile.id} profileId={profile.id} />
+        </Section>
         <Section title="Skills">
           <Chips values={profile.skills} />
         </Section>
