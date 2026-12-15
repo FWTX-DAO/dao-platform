@@ -52,7 +52,7 @@ const byPosition = (a: Task, b: Task) =>
   Number(a.position) - Number(b.position) || a.id.localeCompare(b.id);
 
 const select =
-  "h-9 rounded-md border-gray-300 bg-white py-0 pl-3 pr-8 text-sm text-dao-charcoal shadow-xs focus:border-dao-gold focus:ring-dao-gold";
+  "h-8 max-w-44 rounded-md border-gray-300 bg-white py-0 pl-3 pr-8 text-sm text-dao-charcoal shadow-xs focus:border-dao-gold focus:ring-dao-gold";
 const activeSelect = "border-dao-gold-muted/60 bg-dao-warm/70 font-medium";
 
 function setParams(updates: Record<string, string>) {
@@ -102,27 +102,23 @@ export function BoardPage() {
   const canContribute = !!data && data.board.role !== "viewer";
 
   const header = (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="font-display text-4xl leading-none sm:text-5xl">Work</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          {data ? (
-            <>
-              <span className="font-medium text-dao-charcoal">
-                {data.board.name}
-              </span>
-              {data.board.description && <> · {data.board.description}</>}
-            </>
-          ) : (
-            " "
-          )}
-        </p>
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="font-display text-3xl leading-none sm:text-4xl">Work</h1>
+        {data && (
+          <p className="text-sm text-gray-600">
+            <span className="font-medium text-dao-charcoal">
+              {data.board.name}
+            </span>
+            {data.board.description && <> · {data.board.description}</>}
+          </p>
+        )}
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         {data && (
           <span
             aria-live="polite"
-            className="inline-flex items-center gap-1.5 text-xs text-gray-600"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-gray-600"
           >
             <span
               aria-hidden
@@ -138,7 +134,10 @@ export function BoardPage() {
         )}
         {canContribute && (
           <button
-            className={cn(primary, "inline-flex items-center gap-1.5")}
+            className={cn(
+              primary,
+              "inline-flex h-8 items-center gap-1.5 px-3 py-0",
+            )}
             onClick={() => setEditor("create")}
           >
             <Plus size={16} aria-hidden />
@@ -151,7 +150,7 @@ export function BoardPage() {
 
   if (!data)
     return (
-      <section className="flex min-w-0 flex-col gap-5 text-dao-charcoal md:h-[calc(100dvh-121px)]">
+      <section className="flex min-w-0 flex-col gap-3 text-dao-charcoal md:h-[calc(100dvh-121px)]">
         {header}
         {board.isError ? (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">
@@ -161,8 +160,8 @@ export function BoardPage() {
             </button>
           </p>
         ) : (
-          <div role="status" aria-label="Loading board" className="space-y-4">
-            <div className="h-9 w-80 max-w-full animate-pulse rounded-md bg-gray-200/70" />
+          <div role="status" aria-label="Loading board" className="space-y-3">
+            <div className="h-8 w-80 max-w-full animate-pulse rounded-md bg-gray-200/70" />
             <div className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-hidden">
               {taskStatus.options.slice(0, 5).map((s) => (
                 <div
@@ -383,7 +382,7 @@ export function BoardPage() {
       <div
         role="group"
         aria-label="Task view"
-        className="inline-flex h-9 rounded-lg bg-gray-200/70 p-0.5"
+        className="inline-flex h-8 shrink-0 rounded-lg bg-gray-200/70 p-0.5"
       >
         {(
           [
@@ -408,7 +407,7 @@ export function BoardPage() {
           </button>
         ))}
       </div>
-      <label className="relative w-full min-w-40 sm:w-56">
+      <label className="relative min-w-40 max-w-80 flex-1 @min-[54rem]:w-48 @min-[54rem]:flex-none">
         <span className="sr-only">Search tasks</span>
         <Search
           aria-hidden
@@ -422,7 +421,7 @@ export function BoardPage() {
             setQuery(e.target.value);
             setParams({ q: e.target.value.trim() });
           }}
-          className="h-9 w-full rounded-md border-gray-300 bg-white pl-8 pr-3 text-sm shadow-xs placeholder:text-gray-400 focus:border-dao-gold focus:ring-dao-gold"
+          className="h-8 w-full rounded-md border-gray-300 bg-white py-0 pl-8 pr-3 text-sm shadow-xs placeholder:text-gray-400 focus:border-dao-gold focus:ring-dao-gold"
         />
       </label>
       <select
@@ -460,7 +459,7 @@ export function BoardPage() {
         <button
           type="button"
           onClick={clearFilters}
-          className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-dao-charcoal"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-dao-charcoal"
         >
           <X size={14} aria-hidden />
           Clear
@@ -473,7 +472,7 @@ export function BoardPage() {
     <div
       role="group"
       aria-label="Workstreams"
-      className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0"
+      className="-mx-4 -my-1 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 py-1 no-scrollbar sm:-mx-1 sm:px-1 @min-[54rem]:flex-1"
     >
       {[{ tag: "", count: data.tasks.length }, ...workstreams].map(
         ({ tag, count }) => {
@@ -487,7 +486,7 @@ export function BoardPage() {
                 setParams({ workstream: active && tag ? "" : tag })
               }
               className={cn(
-                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-[color,background-color,box-shadow] duration-150",
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-[color,background-color,box-shadow] duration-150",
                 active
                   ? "bg-dao-dark text-white ring-dao-dark"
                   : "bg-white text-gray-700 ring-gray-200 hover:ring-gray-300",
@@ -773,11 +772,22 @@ export function BoardPage() {
   );
 
   return (
-    <section className="flex min-w-0 flex-col gap-4 text-dao-charcoal md:h-[calc(100dvh-121px)]">
+    <section className="flex min-w-0 flex-col gap-3 text-dao-charcoal md:h-[calc(100dvh-121px)]">
       {header}
-      <div className="space-y-3">
-        {toolbar}
-        {workstreamBar}
+      {/* Filters and workstreams share one row once the content area is
+          54rem wide (a 1200px window with the sidebar open); below that the
+          workstreams take their own scrolling line. */}
+      <div className="@container">
+        <div className="flex flex-col gap-2 @min-[54rem]:flex-row @min-[54rem]:items-center @min-[54rem]:gap-3">
+          {toolbar}
+          {workstreamBar && (
+            <span
+              aria-hidden
+              className="hidden h-5 w-px shrink-0 bg-gray-300 @min-[54rem]:block"
+            />
+          )}
+          {workstreamBar}
+        </div>
       </div>
       {error && (
         <p
