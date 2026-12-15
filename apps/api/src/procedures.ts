@@ -9,6 +9,7 @@ import { getPlatformAccess } from "@core/access";
 import { createTokenVerifier } from "@core/auth/token-verifier";
 
 export type Bindings = Omit<PlatformWorkerEnv, "HYPERDRIVE"> & {
+  API_KEY_PEPPER?: string;
   HYPERDRIVE: Pick<PlatformWorkerEnv["HYPERDRIVE"], "connectionString">;
 };
 

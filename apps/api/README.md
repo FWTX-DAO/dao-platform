@@ -24,3 +24,15 @@ The `account` and `content` procedure groups implement the 82 web actions. The t
 Billing uses `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the price IDs in the active tier rows or `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_ANNUAL`. Keep the existing endpoint signing secret in `STRIPE_LEGACY_WEBHOOK_SECRET` while both Stripe registrations deliver. Uploads and private download links use `PINATA_JWT` and `PINATA_GATEWAY`. A protected gateway can also use `PINATA_GATEWAY_KEY`. Set `NEXT_PUBLIC_APP_URL` to the canonical web origin for Stripe return URLs. The existing wallet session signer and newsletter export support `SESSION_SIGNER_SECRET` and `MEMBER_EMAIL_EXPORT_TOKEN` respectively.
 
 See [platform parity checks](../../docs/PLATFORM_PARITY.md) for the covered URL and action contracts.
+
+## Member agents
+
+Configure the same random `API_KEY_PEPPER` secret on the API and jobs Workers. Members can issue and revoke keys in `/settings/agents`. Each key belongs to one member. The issuance response displays the bearer token and webhook verification secret once. Removing the API binding disables the settings page and MCP endpoint. Rotating the pepper invalidates existing keys and changes notification signatures.
+
+Connect a stateless Streamable HTTP MCP client to `https://dao.fwtx.city/mcp` with an `Authorization: Bearer <token>` header. The endpoint negotiates MCP versions 2025-11-25, 2025-06-18 and 2025-03-26 and returns JSON. List the tools after initialization to see the key's scopes and input schemas.
+
+Each tool call needs a UUID `requestId`. Reuse it when retrying the same arguments. Each new authorized call costs one unit, including an attempt rejected by a work rule. Retries of the same request have no additional charge. A repeated read whose data changed requires a fresh request ID. The daily budget resets at 00:00 UTC and the rate limit uses a moving one-minute window.
+
+Agents can read agent-eligible tasks their member owns and open Ready tasks their member can claim. Event replay uses the same visibility check. Claiming checks board access and course requirements and starts a lease for that key, valid for two hours or until key expiry. The agent can renew its lease using `heartbeat`, release work, add comments, manage subtasks and submit evidence according to its scopes. An independent human steward reviews submissions. Expired or revoked leases return to Ready during the five-minute recovery run.
+
+To receive task updates, configure a public HTTPS endpoint when creating the key. Verify `X-DAO-Signature` against `v1=` followed by the hex HMAC-SHA256 of `<timestamp>.<event ID>.<raw JSON body>`, using the displayed verification secret as UTF-8 text. Read the timestamp and event ID from `X-DAO-Timestamp` and `X-DAO-Event-ID`. Reject stale timestamps, compare signatures in constant time and deduplicate the event ID. A delivery attempt rechecks key validity, membership, ownership, task eligibility and board access.

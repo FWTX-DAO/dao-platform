@@ -1,3 +1,6 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { queueTaskNotice } from "@core/agents/updates";
+import { memberAreaPredicate } from "@core/work/member-eligibility";
 import type { Pool, PoolClient } from "pg";
 import { generateId } from "@utils/id-generator";
 import { jobInput, type JobInput } from "@core/jobs/outbox";
@@ -54,6 +57,8 @@ async function recoverLeases(client: PoolClient) {
   JOIN work.tasks t ON t.id=l.task_id JOIN agents.api_keys k ON k.id=l.key_id
   WHERE l.released_at IS NULL AND (l.expires_at<=now() OR k.expires_at<=now() OR k.revoked_at IS NOT NULL)
   ORDER BY t.board_id,t.id LIMIT 200`);
+  // The supplied client already has an open, fenced outbox transaction.
+  const tx = drizzle(client);
   for (const lease of candidates.rows) {
     await client.query("SELECT 1 FROM work.boards WHERE id=$1 FOR UPDATE", [
       lease.board_id,
@@ -77,6 +82,7 @@ async function recoverLeases(client: PoolClient) {
      SELECT $1,event_sequence,$2,'task.lease_expired',jsonb_build_object('version',$3::int,'from','in_progress','to','ready') FROM bump`,
       [lease.board_id, lease.task_id, released.rows[0].version],
     );
+    await queueTaskNotice(tx, lease.board_id, lease.task_id);
   }
   return candidates.rowCount ?? 0;
 }
@@ -152,7 +158,14 @@ async function runJob(client: PoolClient, job: JobInput, deps: Dependencies) {
       const notice = (
         await client.query(
           `SELECT n.id,n.event_key,n.payload,n.delivered_at,k.notification_url,k.expires_at<=now() OR k.revoked_at IS NOT NULL as disabled
-       FROM agents.notifications n JOIN agents.api_keys k ON n.key_id=k.id WHERE n.id=$1 AND k.id=$2 FOR UPDATE OF n`,
+       FROM agents.notifications n
+       JOIN agents.api_keys k ON n.key_id=k.id
+       JOIN public.members m ON m.id=k.member_id
+       JOIN work.tasks t ON t.id=n.payload->>'taskId' AND t.owner_member_id=m.id AND t.agent_eligible
+       JOIN work.boards b ON b.id=t.board_id AND b.id=n.payload->>'boardId'
+       LEFT JOIN work.board_members bm ON bm.board_id=b.id AND bm.member_id=m.id
+       WHERE n.id=$1 AND k.id=$2 AND coalesce(bm.role,b.default_role) IS NOT NULL AND ${memberAreaPredicate}
+       FOR UPDATE OF n`,
           [job.payload.notificationId, job.payload.keyId],
         )
       ).rows[0];

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AgentSettingsLink } from "./agents/link";
 import { useState, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -524,6 +525,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl pb-12">
       <PageHeader title="Settings" subtitle="Manage your account and profile" />
+
+      <AgentSettingsLink />
 
       {/* Account (username, bio) */}
       <Section title="Account" icon={<User className="w-5 h-5" />}>

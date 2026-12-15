@@ -126,7 +126,11 @@ export async function verifyAppliedPlatform(client: Client) {
       has_table_privilege('dao_talent_intake','talent.profiles','SELECT') as intake_select,
       has_table_privilege('dao_talent_intake','talent.profiles','DELETE') as intake_delete,
       has_table_privilege('dao_platform_api','public.point_awards','INSERT') as award_insert,
-      has_table_privilege('dao_platform_jobs','analytics.job_outbox','UPDATE') as job_update`);
+      has_table_privilege('dao_platform_jobs','analytics.job_outbox','UPDATE') as job_update,
+      (SELECT bool_and(has_column_privilege('dao_platform_jobs',rel,col,'SELECT'))
+       FROM (VALUES ('public.membership_tiers','id'),('public.membership_tiers','is_active'),('public.membership_tiers','price_cents'),
+         ('public.roles','id'),('public.roles','level'),('public.member_roles','member_id'),('public.member_roles','role_id'),
+         ('public.member_roles','is_active'),('public.member_roles','granted_at'),('public.member_roles','expires_at')) p(rel,col)) as job_entitlements`);
   const grants = rows[0];
   if (
     !grants.intake_insert ||
@@ -134,7 +138,8 @@ export async function verifyAppliedPlatform(client: Client) {
     grants.intake_select ||
     grants.intake_delete ||
     !grants.award_insert ||
-    !grants.job_update
+    !grants.job_update ||
+    !grants.job_entitlements
   )
     throw new Error("Platform runtime privileges failed verification");
 }

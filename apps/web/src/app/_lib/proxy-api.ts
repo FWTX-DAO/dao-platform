@@ -4,7 +4,7 @@ import { apiOrigin } from "./api-origin";
 // CSV responses. Forward streams byte-for-byte across the web/Worker boundary.
 export async function proxyApi(request: Request) {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith("/api/"))
+  if (url.pathname !== "/mcp" && !url.pathname.startsWith("/api/"))
     return new Response(null, { status: 404 });
   const path = /^\/api\/(rpc|v1)(\/|$)/.test(url.pathname)
     ? url.pathname.slice(4)
@@ -16,6 +16,7 @@ export async function proxyApi(request: Request) {
     "accept",
     "stripe-signature",
     "last-event-id",
+    ...(url.pathname === "/mcp" ? ["origin", "mcp-protocol-version"] : []),
   ]) {
     const value = request.headers.get(key);
     if (value) headers.set(key, value);

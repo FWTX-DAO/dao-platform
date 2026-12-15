@@ -1,4 +1,5 @@
 import { connections } from "./routers/connections";
+import { agentsRouter } from "./routers/agents";
 import { jobsRouter } from "./routers/jobs";
 import { learnRouter } from "./routers/learn";
 import { workRouter } from "./routers/work";
@@ -11,6 +12,7 @@ import { activeMemberProcedure } from "./procedures";
 
 export const router = {
   connections,
+  agents: agentsRouter,
   jobs: jobsRouter,
   learn: learnRouter,
   work: { ...workRouter, ticket: ticketProcedure },

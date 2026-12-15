@@ -28,7 +28,7 @@ export const jobInput = z.discriminatedUnion("kind", [
 export type JobInput = z.infer<typeof jobInput>;
 
 export async function enqueueJob(
-  tx: Transaction,
+  tx: Pick<Transaction, "insert">,
   job: JobInput & { sourceKey: string },
 ) {
   const { sourceKey, ...body } = job;

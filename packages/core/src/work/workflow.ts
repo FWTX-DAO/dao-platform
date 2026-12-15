@@ -20,7 +20,11 @@ export async function applyTaskTransition(
   const { command, note, beforeTaskId } = input;
   if (
     actor.kind === "agent" &&
-    (!task.agentEligible || !["claim", "release", "submit"].includes(command))
+    (!task.agentEligible ||
+      !(
+        ["claim", "release", "submit"].includes(command) ||
+        (command === "start" && task.openForClaim)
+      ))
   )
     throw new ForbiddenError("This command requires a human member");
   if (
