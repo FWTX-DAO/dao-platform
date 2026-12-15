@@ -240,14 +240,14 @@ describe.skipIf(!testUrl)(
           profile("newmember", "claimed@example.test"),
           null,
         ),
-      ).rejects.toThrow("Verify your email");
+      ).rejects.toThrow("verify your email");
       await expect(
         onboarding.completeMemberOnboarding(
           user.id,
           profile("newmember", "claimed@example.test"),
           "actual@example.test",
         ),
-      ).rejects.toThrow("Verify your email");
+      ).rejects.toThrow("verify your email");
       expect(await store.db.select().from(store.members)).toHaveLength(0);
       expect(
         (await store.db.select().from(store.users))[0]!.username,
@@ -367,14 +367,17 @@ describe.skipIf(!testUrl)(
       expect(await store.db.select().from(store.members)).toHaveLength(1);
     });
 
-    test("another account with the same verified email cannot generate a second signup reward", async () => {
+    test("another account with a member's verified email cannot become a second member", async () => {
       const setup = await referredMember();
       const second = await newUser();
-      await onboarding.completeMemberOnboarding(
-        second.id,
-        profile("another", "invitee@example.test", setup.code),
-        "invitee@example.test",
-      );
+      await expect(
+        onboarding.completeMemberOnboarding(
+          second.id,
+          profile("another", "Invitee@Example.test", setup.code),
+          "invitee@example.test",
+        ),
+      ).rejects.toThrow("existing member");
+      expect(await store.db.select().from(store.members)).toHaveLength(2);
       expect(await points(setup.referrerMemberId)).toBe(5);
       expect(await store.db.select().from(store.referrals)).toHaveLength(1);
     });
@@ -387,7 +390,7 @@ describe.skipIf(!testUrl)(
           profile("another", "inviter@example.test", setup.code),
           "inviter@example.test",
         ),
-      ).rejects.toThrow("own referral");
+      ).rejects.toThrow("existing member");
       expect(await points(setup.referrerMemberId)).toBe(0);
     });
 

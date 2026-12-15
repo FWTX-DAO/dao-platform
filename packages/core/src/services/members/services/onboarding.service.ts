@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db, users, members, roles, memberRoles } from "@core/database";
 import { ValidationError } from "@core/errors";
 import { generateId } from "@utils/id-generator";
@@ -44,6 +44,23 @@ export async function completeMemberOnboarding(
       .for("update");
     if (!user)
       throw new ValidationError("Your account is no longer available.");
+    // Members who joined before email verification may own this address on
+    // a wallet account. Privy then sees no conflict, so check here rather
+    // than create a second member.
+    const [owner] = await tx
+      .select({ id: members.id })
+      .from(members)
+      .where(
+        and(
+          sql`lower(btrim(${members.email})) = ${verifiedEmail}`,
+          ne(members.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (owner)
+      throw new ValidationError(
+        "That email belongs to an existing member. Sign in with the wallet you joined with to reach that account.",
+      );
     await tx
       .update(users)
       .set({ username: data.username.trim(), updatedAt: new Date() })
