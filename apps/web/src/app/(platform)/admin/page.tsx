@@ -32,6 +32,13 @@ export default function AdminPage() {
       <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
       <p className="text-gray-600">Manage roles, permissions, and members</p>
 
+      <Link
+        className="inline-block rounded border border-gray-300 px-4 py-2 font-semibold"
+        href="/admin/jobs"
+      >
+        Background jobs
+      </Link>
+
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link

@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fwtx-dao-platform-jobs",
+  "main": "./src/index.ts",
+  "tsconfig": "../../tsconfig.json",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] }
+}
