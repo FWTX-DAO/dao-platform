@@ -91,6 +91,10 @@ test.skipIf(!target)(
             HYPERDRIVE: { connectionString: target! },
             NEXT_PUBLIC_PRIVY_APP_ID: "fixture",
             PRIVY_APP_SECRET: "fixture",
+            BOARD_TICKET_SECRET: "fixture",
+            get BOARD_ROOM(): never {
+              throw new Error("Learning reports do not access board rooms");
+            },
           },
           request: new Request("https://dao.test/rpc", {
             headers: { authorization: "Bearer fixture" },

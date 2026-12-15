@@ -18,10 +18,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@components/ui/sheet";
-import {
-  TALENT_OPTION_LABELS,
-  type TalentProfile,
-} from "@services/talent/types";
+import { TALENT_OPTION_LABELS, type TalentProfile } from "@shared/types/talent";
 import {
   formatTalentDate,
   safeHttpUrl,

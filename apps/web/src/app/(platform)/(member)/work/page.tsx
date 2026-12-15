@@ -49,7 +49,7 @@ export default function Work() {
             </div>
             {!home.data.boards.length && <p>No boards available.</p>}
           </section>
-          <section>
+          <section id="my-tasks" className="scroll-mt-20">
             <h2 className="mb-3 font-display text-3xl">My tasks</h2>
             <ul className="divide-y rounded-xl border bg-white">
               {home.data.tasks.map((t) => (

@@ -1,5 +1,5 @@
 import { cn } from "@utils/cn";
-import type { TalentStatus } from "@services/talent/types";
+import type { TalentStatus } from "@shared/types/talent";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",

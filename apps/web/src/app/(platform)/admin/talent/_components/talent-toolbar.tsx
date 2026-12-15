@@ -22,7 +22,7 @@ import {
   type TalentProfile,
   type TalentStatusFilter,
   type WorkPreference,
-} from "@services/talent/types";
+} from "@shared/types/talent";
 import { cn } from "@utils/cn";
 import type { talentTableFeatures } from "./talent-columns";
 

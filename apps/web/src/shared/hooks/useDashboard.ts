@@ -5,6 +5,8 @@ import { queryKeys } from "@shared/constants/query-keys";
 import { useAuthReady } from "./useAuthReady";
 
 export interface DashboardStats {
+  monthlyPoints: number;
+  resumePath: string;
   totalUsers: number;
   totalDocuments: number;
   totalProjects: number;

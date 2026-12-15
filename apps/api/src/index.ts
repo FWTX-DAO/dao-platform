@@ -1,5 +1,6 @@
 export { BoardRoom } from "./boards/room";
 import { mountBoardSocket } from "./boards/routes";
+import contentHttp from "./platform/content-http";
 import accountHttp from "./platform/account-http";
 import { Hono } from "hono";
 import { RPCHandler } from "@orpc/server/fetch";
@@ -37,6 +38,7 @@ const api = new Hono<{ Bindings: Bindings }>();
 
 mountBoardSocket(api);
 api.route("/api", accountHttp);
+api.route("/api", contentHttp);
 api.get("/health", (c) => c.json({ status: "ok" }));
 api.get("/v1/openapi.json", async (c) =>
   c.json(

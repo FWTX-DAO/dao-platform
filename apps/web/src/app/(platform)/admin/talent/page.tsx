@@ -18,8 +18,8 @@ import {
   type TalentSortColumn,
   type TalentStatusFilter,
   type WorkPreference,
-} from "@services/talent/types";
-import { talentFiltersToSearchParams } from "@services/talent/services/talent-query";
+} from "@shared/types/talent";
+import { talentFiltersToSearchParams } from "@shared/types/talent-query";
 import { PageHeader } from "@components/ui/page-header";
 import { EmptyState } from "@components/ui/empty-state";
 import { ErrorState } from "@components/ui/error-state";

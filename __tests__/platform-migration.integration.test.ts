@@ -50,13 +50,15 @@ describe.skipIf(!baseUrl)("targeted platform migration", () => {
     await db?.end();
     if (control) {
       try {
-        await control.query(`DROP DATABASE IF EXISTS "${database}"`);
+        await control.query(
+          `DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`,
+        );
       } finally {
         await control.end();
       }
     }
     if (directory) await rm(directory, { recursive: true, force: true });
-  });
+  }, 30_000);
 
   function run(...args: string[]) {
     return Bun.spawnSync(

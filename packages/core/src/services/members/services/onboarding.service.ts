@@ -5,16 +5,10 @@ import { generateId } from "@utils/id-generator";
 import { normalizeEmail } from "@utils/verified-email";
 import { validateUsernameFormat } from "@utils/onboarding";
 import { referralsRepository, referralsService } from "@services/referrals";
-import {
-  CompleteOnboardingSchema,
-  type CompleteOnboardingInput,
-} from "../types";
+import { CompleteOnboardingSchema } from "../types";
 
-export type OnboardingInput = CompleteOnboardingInput & {
-  username: string;
-  referralCode?: string;
-  walletAddress?: string;
-};
+import type { OnboardingInput } from "@shared/types/onboarding";
+export type { OnboardingInput } from "@shared/types/onboarding";
 
 /** Privy verifies ownership first; all local completion writes share one transaction. */
 export async function completeMemberOnboarding(

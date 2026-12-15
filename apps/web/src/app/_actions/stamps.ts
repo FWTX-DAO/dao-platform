@@ -4,7 +4,7 @@ import {
   runPlatformAction,
   runPlatformMutation,
 } from "@/app/_lib/platform-action";
-import type { IssueStampsInput } from "@services/stamps/types";
+import type { IssueStampsInput } from "@shared/types/stamps";
 
 export async function getMyStamps() {
   return runPlatformAction((client) => client.account.stamps.getMyStamps({}));

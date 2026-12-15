@@ -1,24 +1,17 @@
 import { PrivyClient } from "@privy-io/node";
-import { NextApiRequest } from "next";
+import type { NextApiRequest } from "next";
 import { PinataSDK } from "pinata";
 
-const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID!;
-const PRIVY_APP_SECRET = process.env.PRIVY_APP_SECRET!;
-const client = new PrivyClient({
-  appId: PRIVY_APP_ID,
-  appSecret: PRIVY_APP_SECRET,
-});
-
-const PINATA_JWT = process.env.PINATA_JWT;
-if (!PINATA_JWT) {
-  throw new Error("PINATA_JWT environment variable is required");
+function getPinata() {
+  const token = process.env.PINATA_JWT;
+  if (!token) throw new Error("PINATA_JWT environment variable is required");
+  return new PinataSDK({
+    pinataJwt: token,
+    pinataGateway:
+      process.env.PINATA_GATEWAY || process.env.NEXT_PUBLIC_GATEWAY_URL,
+    pinataGatewayKey: process.env.PINATA_GATEWAY_KEY,
+  });
 }
-
-const pinata = new PinataSDK({
-  pinataJwt: PINATA_JWT,
-  pinataGateway: process.env.PINATA_GATEWAY,
-  pinataGatewayKey: process.env.PINATA_GATEWAY_KEY,
-});
 
 export async function authenticateRequest(req: NextApiRequest) {
   const headerAuthToken = req.headers.authorization?.replace(/^Bearer /, "");
@@ -30,6 +23,10 @@ export async function authenticateRequest(req: NextApiRequest) {
   }
 
   try {
+    const client = new PrivyClient({
+      appId: process.env.NEXT_PUBLIC_PRIVY_APP_ID!,
+      appSecret: process.env.PRIVY_APP_SECRET!,
+    });
     const claims = await client.utils().auth().verifyAccessToken(authToken);
     return claims;
   } catch (error) {
@@ -52,8 +49,8 @@ export const pinataHelpers = {
     const network = options?.network || "private";
     const upload =
       network === "public"
-        ? pinata.upload.public.file(file)
-        : pinata.upload.private.file(file);
+        ? getPinata().upload.public.file(file)
+        : getPinata().upload.private.file(file);
 
     if (options?.name) upload.name(options.name);
     if (options?.keyvalues) upload.keyvalues(options.keyvalues);
@@ -77,8 +74,8 @@ export const pinataHelpers = {
   ) {
     const list =
       network === "public"
-        ? pinata.files.public.list()
-        : pinata.files.private.list();
+        ? getPinata().files.public.list()
+        : getPinata().files.private.list();
 
     if (options?.name) list.name(options.name);
     if (options?.group) list.group(options.group);
@@ -94,8 +91,8 @@ export const pinataHelpers = {
 
   async getFile(id: string, network: "public" | "private" = "private") {
     return network === "public"
-      ? await pinata.files.public.get(id)
-      : await pinata.files.private.get(id);
+      ? await getPinata().files.public.get(id)
+      : await getPinata().files.private.get(id);
   },
 
   async updateFile(
@@ -107,15 +104,15 @@ export const pinataHelpers = {
     network: "public" | "private" = "private",
   ) {
     return network === "public"
-      ? await pinata.files.public.update({ id, ...options })
-      : await pinata.files.private.update({ id, ...options });
+      ? await getPinata().files.public.update({ id, ...options })
+      : await getPinata().files.private.update({ id, ...options });
   },
 
   async deleteFile(id: string, network: "public" | "private" = "private") {
     const deleteIds = [id];
     return network === "public"
-      ? await pinata.files.public.delete(deleteIds)
-      : await pinata.files.private.delete(deleteIds);
+      ? await getPinata().files.public.delete(deleteIds)
+      : await getPinata().files.private.delete(deleteIds);
   },
 
   async createDownloadLink(
@@ -126,7 +123,7 @@ export const pinataHelpers = {
       method?: string;
     },
   ) {
-    return await pinata.gateways.private.createAccessLink({
+    return await getPinata().gateways.private.createAccessLink({
       cid,
       expires: options?.expires || 3600,
       date: options?.date || Math.floor(Date.now() / 1000),
@@ -135,8 +132,8 @@ export const pinataHelpers = {
 
   async getFileContent(cid: string, network: "public" | "private" = "private") {
     return network === "public"
-      ? await pinata.gateways.public.get(cid)
-      : await pinata.gateways.private.get(cid);
+      ? await getPinata().gateways.public.get(cid)
+      : await getPinata().gateways.private.get(cid);
   },
 
   async createGroup(
@@ -145,8 +142,8 @@ export const pinataHelpers = {
     network: "public" | "private" = "private",
   ) {
     return network === "public"
-      ? await pinata.groups.public.create({ name, isPublic })
-      : await pinata.groups.private.create({ name, isPublic });
+      ? await getPinata().groups.public.create({ name, isPublic })
+      : await getPinata().groups.private.create({ name, isPublic });
   },
 
   async listGroups(
@@ -160,8 +157,8 @@ export const pinataHelpers = {
   ) {
     const list =
       network === "public"
-        ? pinata.groups.public.list()
-        : pinata.groups.private.list();
+        ? getPinata().groups.public.list()
+        : getPinata().groups.private.list();
 
     if (options?.name) list.name(options.name);
     if (options?.isPublic !== undefined) list.isPublic(options.isPublic);
@@ -177,8 +174,8 @@ export const pinataHelpers = {
     network: "public" | "private" = "private",
   ) {
     return network === "public"
-      ? await pinata.groups.public.addFiles({ groupId, files: [fileId] })
-      : await pinata.groups.private.addFiles({ groupId, files: [fileId] });
+      ? await getPinata().groups.public.addFiles({ groupId, files: [fileId] })
+      : await getPinata().groups.private.addFiles({ groupId, files: [fileId] });
   },
 
   async removeFileFromGroup(
@@ -187,7 +184,13 @@ export const pinataHelpers = {
     network: "public" | "private" = "private",
   ) {
     return network === "public"
-      ? await pinata.groups.public.removeFiles({ groupId, files: [fileId] })
-      : await pinata.groups.private.removeFiles({ groupId, files: [fileId] });
+      ? await getPinata().groups.public.removeFiles({
+          groupId,
+          files: [fileId],
+        })
+      : await getPinata().groups.private.removeFiles({
+          groupId,
+          files: [fileId],
+        });
   },
 };

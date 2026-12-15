@@ -1,3 +1,4 @@
+import { catalog } from "@core/learn/repository";
 import type { ActionContext } from "../session";
 
 import {
@@ -13,9 +14,11 @@ import {
 import { sql, eq, desc, isNull, or } from "drizzle-orm";
 
 export async function getDashboardStats(ctx: ActionContext) {
-  const { user } = await ctx.requireMemberArea();
+  const { user, access } = await ctx.requireMemberArea();
 
   const [
+    monthly,
+    courses,
     totalUsersResult,
     totalProjectsResult,
     totalDocumentsResult,
@@ -25,6 +28,11 @@ export async function getDashboardStats(ctx: ActionContext) {
     innovationAssetsRanking,
     latestMeetingNote,
   ] = await Promise.all([
+    db.execute<{ points: string }>(sql`
+      SELECT points FROM analytics.monthly_points
+      WHERE member_id=${access!.memberId}
+        AND month=date_trunc('month',CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`),
+    catalog(db, access!),
     db.select({ count: sql<number>`COUNT(*)` }).from(users),
     db.select({ count: sql<number>`COUNT(*)` }).from(projects),
     db
@@ -156,7 +164,14 @@ export async function getDashboardStats(ctx: ActionContext) {
     new Map(userActiveProjects.map((p) => [p.id, p])).values(),
   ).filter((p) => p.user_role !== "none");
 
+  const currentCourse = courses.find(
+    (course) => course.enrolled && !course.locked && course.resumeLesson,
+  );
   return {
+    monthlyPoints: Number(monthly.rows[0]?.points ?? 0),
+    resumePath: currentCourse
+      ? `/learn/${encodeURIComponent(currentCourse.slug)}/${encodeURIComponent(currentCourse.resumeLesson!)}`
+      : "/learn",
     totalUsers,
     totalDocuments,
     totalProjects,

@@ -125,7 +125,29 @@ export function DashboardClient() {
         </div>
       ) : (
         <>
-          {/* Stat cards */}
+          <nav
+            aria-label="Your work and learning"
+            className="flex flex-wrap items-center gap-x-7 gap-y-3 rounded-lg border bg-white px-5 py-4 text-sm"
+          >
+            <Link
+              href="/work#my-tasks"
+              className="font-semibold text-violet-700 hover:underline"
+            >
+              My tasks
+            </Link>
+            <Link
+              href={dashboardStats?.resumePath ?? "/learn"}
+              className="font-semibold text-violet-700 hover:underline"
+            >
+              Continue learning
+            </Link>
+            <span className="sm:ml-auto">
+              <strong className="tabular-nums">
+                {dashboardStats?.monthlyPoints ?? 0}
+              </strong>{" "}
+              points this month
+            </span>
+          </nav>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Link
               href="/members"

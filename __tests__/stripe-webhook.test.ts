@@ -1,21 +1,21 @@
-import { afterAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import Stripe from "stripe";
+import { subscriptionsService } from "@services/subscriptions";
+import { POST } from "@core/platform/http/webhooks/stripe";
 
 const originalSecret = process.env.STRIPE_SECRET_KEY;
 const originalWebhook = process.env.STRIPE_WEBHOOK_SECRET;
-process.env.STRIPE_SECRET_KEY = "sk_test_local_fixture";
-process.env.STRIPE_WEBHOOK_SECRET = "whsec_local_fixture";
 let fail = false;
 let calls = 0;
-mock.module("@services/subscriptions", () => ({
-  subscriptionsService: {
-    updateFromWebhook: async () => {
-      calls++;
-      if (fail) throw new Error("Fixture database unavailable");
-    },
-  },
-}));
-const { POST } = await import("@core/platform/http/webhooks/stripe");
+const handle = spyOn(subscriptionsService, "updateFromWebhook");
+beforeAll(() => {
+  process.env.STRIPE_SECRET_KEY = "sk_test_local_fixture";
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_local_fixture";
+  handle.mockImplementation(async () => {
+    calls++;
+    if (fail) throw new Error("Fixture database unavailable");
+  });
+});
 const stripe = new Stripe("sk_test_local_fixture");
 const payload = JSON.stringify({
   id: "evt_fixture",
@@ -49,6 +49,7 @@ test("successful processing is acknowledged", async () => {
 });
 
 afterAll(() => {
+  handle.mockRestore();
   if (originalSecret === undefined) delete process.env.STRIPE_SECRET_KEY;
   else process.env.STRIPE_SECRET_KEY = originalSecret;
   if (originalWebhook === undefined) delete process.env.STRIPE_WEBHOOK_SECRET;
