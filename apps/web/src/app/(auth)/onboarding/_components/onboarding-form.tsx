@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   usePrivy,
   useSignMessage,
@@ -104,23 +104,40 @@ export function OnboardingForm({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { ready, authenticated, user, linkWallet } = usePrivy();
+  const { ready, authenticated, user, linkWallet, login, logout } = usePrivy();
   const { createWallet } = useCreateWallet();
   const { signMessage } = useSignMessage();
   const [referralCode, setReferralCode] = useState(initialReferralCode);
   const verifiedEmail = getVerifiedEmail(user?.linkedAccounts);
+  // The email is typed only in Privy's pop-up; the form shows what Privy verified.
+  const [emailTaken, setEmailTaken] = useState(false);
   const { linkEmail } = useLinkAccount({
-    onSuccess: ({ user: linkedUser }) => {
-      const email = getVerifiedEmail(linkedUser.linkedAccounts);
-      if (email) setFormData((previous) => ({ ...previous, email }));
+    onSuccess: () => {
+      setEmailTaken(false);
       setErrors((previous) => ({ ...previous, email: "" }));
     },
-    onError: () =>
+    onError: (error) => {
+      if (error === "exited_link_flow") return;
+      if (error === "linked_to_another_user") {
+        setEmailTaken(true);
+        setErrors((previous) => ({ ...previous, email: "" }));
+        return;
+      }
       setErrors((previous) => ({
         ...previous,
-        email: "Email verification was not completed. Please try again.",
-      })),
+        email: "We couldn't verify that email. Please try again.",
+      }));
+    },
   });
+  // That email already owns a Privy account: sign out, then sign in with it so
+  // onboarding continues on that account. Privy's login() is a no-op until the
+  // signed-out state has rendered, so it opens from an effect.
+  const switchToEmail = useRef(false);
+  useEffect(() => {
+    if (!switchToEmail.current || !ready || authenticated) return;
+    switchToEmail.current = false;
+    login({ loginMethods: ["email"] });
+  }, [ready, authenticated, login]);
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<FormData>({
     ...INITIAL_FORM,
@@ -160,10 +177,6 @@ export function OnboardingForm({
     }
   }, [ready, authenticated, router]);
 
-  useEffect(() => {
-    setFormData((previous) => ({ ...previous, email: verifiedEmail ?? "" }));
-  }, [verifiedEmail]);
-
   const updateField = (field: keyof FormData, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
@@ -182,11 +195,7 @@ export function OnboardingForm({
     if (!formData.firstName.trim())
       newErrors.firstName = "First name is required";
     if (!formData.lastName.trim()) newErrors.lastName = "Last name is required";
-    if (!verifiedEmail)
-      newErrors.email = "Verify your email with Privy to continue.";
-    else if (!formData.email.trim()) newErrors.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
-      newErrors.email = "Invalid email address";
+    if (!verifiedEmail) newErrors.email = "Add your email to continue.";
     if (!formData.termsAccepted)
       newErrors.termsAccepted = "You must accept the terms";
     setErrors(newErrors);
@@ -322,7 +331,7 @@ export function OnboardingForm({
         username: formData.username.trim(),
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
-        email: formData.email.trim(),
+        email: verifiedEmail ?? "",
         termsAccepted: true,
         phone: formData.phone.trim() || undefined,
         employer: formData.employer.trim() || undefined,
@@ -387,8 +396,6 @@ export function OnboardingForm({
   };
 
   if (!ready || !authenticated) return null;
-
-  const isEmailFromPrivy = !!verifiedEmail;
 
   return (
     <>
@@ -585,47 +592,67 @@ export function OnboardingForm({
                     </div>
 
                     <div>
-                      <label htmlFor="email" className={labelBase}>
+                      <p className={labelBase}>
                         Email <span className="text-dao-gold/70">*</span>
-                        {isEmailFromPrivy && (
-                          <span className="ml-2 text-[10px] tracking-wider uppercase text-dao-gold/60 bg-dao-gold/10 px-2 py-0.5 rounded-sm">
+                      </p>
+                      {verifiedEmail ? (
+                        <div className="flex items-center gap-2 px-4 py-2.5 bg-dao-surface border border-dao-border rounded-sm text-sm text-dao-warm">
+                          <span className="truncate">{verifiedEmail}</span>
+                          <span className="ml-auto shrink-0 text-[10px] tracking-wider uppercase text-dao-gold/60 bg-dao-gold/10 px-2 py-0.5 rounded-sm">
                             verified
                           </span>
-                        )}
-                      </label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        autoComplete="email"
-                        value={formData.email}
-                        onChange={(e) => updateField("email", e.target.value)}
-                        readOnly
-                        aria-readonly="true"
-                        className={`${errors.email ? inputError : inputBase}${
-                          isEmailFromPrivy
-                            ? " opacity-70 cursor-not-allowed"
-                            : ""
-                        }`}
-                      />
-                      {errors.email && (
+                        </div>
+                      ) : emailTaken ? (
+                        <div
+                          role="alert"
+                          className="p-3 bg-dao-gold/10 border border-dao-gold/30 rounded-sm space-y-3"
+                        >
+                          <p className="text-sm text-dao-warm">
+                            That email already has a Fort Worth DAO account.
+                            Sign in with it to finish joining there.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                switchToEmail.current = true;
+                                void logout();
+                              }}
+                              className="min-h-11 rounded-sm bg-dao-gold px-4 py-2 text-sm font-semibold text-dao-charcoal hover:bg-dao-gold-light focus-visible:outline-2 focus-visible:outline-dao-gold"
+                            >
+                              Sign in with that email
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => linkEmail()}
+                              className="min-h-11 rounded-sm border border-dao-border px-4 py-2 text-sm text-dao-cool hover:text-dao-warm focus-visible:outline-2 focus-visible:outline-dao-gold"
+                            >
+                              Use a different email
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => linkEmail()}
+                            className={`min-h-11 w-full rounded-sm border px-4 py-2.5 text-sm font-semibold text-dao-gold focus-visible:outline-2 focus-visible:outline-dao-gold ${
+                              errors.email
+                                ? "border-red-500/50"
+                                : "border-dao-gold/50"
+                            }`}
+                          >
+                            Add your email
+                          </button>
+                          <p className="mt-2 text-xs text-dao-cool">
+                            We&apos;ll send a 6-digit code to confirm it.
+                          </p>
+                        </>
+                      )}
+                      {errors.email && !emailTaken && (
                         <p className="mt-1 text-xs text-red-400">
                           {errors.email}
                         </p>
-                      )}
-                      {isEmailFromPrivy ? (
-                        <p className="mt-2 text-xs text-dao-cool">
-                          Verified through Privy. You can manage linked accounts
-                          in Settings.
-                        </p>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => linkEmail()}
-                          className="mt-3 min-h-11 rounded-sm border border-dao-gold/50 px-4 py-2 text-sm text-dao-gold focus-visible:outline-2 focus-visible:outline-dao-gold"
-                        >
-                          Verify email with Privy
-                        </button>
                       )}
                     </div>
                     {!isProfileRepair && (

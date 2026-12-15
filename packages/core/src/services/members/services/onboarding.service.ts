@@ -22,7 +22,7 @@ export async function completeMemberOnboarding(
     throw new ValidationError(username.error ?? "Invalid username");
   if (!verifiedEmail || normalizeEmail(data.email) !== verifiedEmail) {
     throw new ValidationError(
-      "Verify your email with Privy before completing your profile.",
+      "Add and verify your email before completing your profile.",
     );
   }
   const result = CompleteOnboardingSchema.safeParse({
