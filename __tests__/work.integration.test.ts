@@ -2,6 +2,7 @@ import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import { generateId } from "@utils/id-generator";
 import { WorkService } from "@core/work/service";
 import { seedCurriculum } from "@core/work/curriculum";
+import { consolidateBoards } from "@core/work/consolidate";
 import { seedBoards } from "@core/work/seed";
 import { createPlatformTestDb } from "./helpers/platform-db";
 
@@ -58,9 +59,12 @@ describe.skipIf(!baseUrl)("Work boards", () => {
       created: 0,
       topics: 16,
     });
-    const curriculum = await steward.board("curriculum");
+    const curriculum = (await steward.board("dao-ops")).tasks.filter((t) =>
+      t.labels.includes("curriculum"),
+    );
+    expect(curriculum).toHaveLength(16);
     expect(
-      curriculum.tasks.every(
+      curriculum.every(
         (t) => t.ownerMemberId === stewardId && t.status === "backlog",
       ),
     ).toBe(true);
@@ -403,5 +407,52 @@ describe.skipIf(!baseUrl)("Work boards", () => {
         })
       ).status,
     ).toBe("cancelled");
+  });
+  test("consolidates former boards into DAO Ops with their slug as a workstream", async () => {
+    await seedBoards(fixture.db, email);
+    const survey = await steward.create({
+      requestId: generateId(),
+      board: "research",
+      title: "Survey civic data",
+      labels: ["civic"],
+    });
+    const research = (await steward.board("research")).tasks.length;
+    expect(await consolidateBoards(fixture.db, email)).toMatchObject({
+      applied: false,
+    });
+    expect((await steward.board("research")).tasks).toHaveLength(research);
+
+    const result = await consolidateBoards(fixture.db, email, { apply: true });
+    expect(result.moved.find((m) => m.from === "research")?.tasks).toBe(
+      research,
+    );
+    for (const slug of ["curriculum", "platform", "research"])
+      expect((await steward.board(slug)).tasks).toHaveLength(0);
+    const moved = (await steward.board("dao-ops")).tasks.find(
+      (t) => t.id === survey.id,
+    )!;
+    expect(moved.labels).toEqual(["civic", "research"]);
+    expect(moved.version).toBe(survey.version + 1);
+    const { rows } = await fixture.pool.query(
+      "select e.kind,e.payload from work.board_events e join work.boards b on b.id=e.board_id where e.task_id=$1 order by e.sequence",
+      [survey.id],
+    );
+    expect(rows).toEqual([
+      {
+        kind: "task.moved",
+        payload: { from: "research", version: moved.version },
+      },
+    ]);
+    const edited = await steward.edit({
+      taskId: moved.id,
+      version: moved.version,
+      changes: { priority: "high" },
+    });
+    expect(edited.priority).toBe("high");
+    expect(
+      (await consolidateBoards(fixture.db, email, { apply: true })).moved.every(
+        (m) => m.tasks === 0,
+      ),
+    ).toBe(true);
   });
 });

@@ -22,7 +22,10 @@ export default async function StaffLearningPage({
     `/admin/learn?${new URLSearchParams({ page: String(n), q: query })}`;
   return (
     <div className="mx-auto max-w-5xl space-y-7 py-4">
-      <h1 className="font-display text-3xl">Learning administration</h1>
+      <header>
+        <p className="text-sm text-gray-600">Admin</p>
+        <h1 className="font-display text-3xl">Learning administration</h1>
+      </header>
       <section>
         <h2 className="mb-3 font-display text-xl">Course analytics</h2>
         {data.courses.length ? (

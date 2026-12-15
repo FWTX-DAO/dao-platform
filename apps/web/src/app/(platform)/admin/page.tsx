@@ -59,6 +59,17 @@ export default function AdminPage() {
           <p className="text-sm text-gray-500 mt-2">Issue stamps to members</p>
         </Link>
         <Link
+          href="/admin/learn"
+          className="bg-white shadow-sm rounded-lg p-6 hover:shadow-lg transition-shadow border border-gray-100 hover:border-violet-200"
+        >
+          <h3 className="font-semibold text-gray-900">
+            Learning administration
+          </h3>
+          <p className="text-sm text-gray-500 mt-2">
+            Course analytics, lab reviews and transcripts
+          </p>
+        </Link>
+        <Link
           href="/admin/talent"
           className="bg-white shadow-sm rounded-lg p-6 hover:shadow-lg transition-shadow border border-gray-100 hover:border-violet-200"
         >

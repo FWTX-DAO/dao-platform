@@ -58,6 +58,30 @@ const navigationItems: NavbarItem[] = [
   { id: "documents", name: "Documents", href: "/documents", icon: FolderOpen },
 ];
 
+const adminItems: NavbarItem[] = [
+  { id: "admin", name: "Admin Panel", href: "/admin", icon: ShieldCheck },
+  {
+    id: "learning-admin",
+    name: "Learning administration",
+    href: "/admin/learn",
+    icon: GraduationCap,
+  },
+  {
+    id: "bounty-screening",
+    name: "Bounty Screening",
+    href: "/admin/bounties",
+    icon: Trophy,
+  },
+  { id: "stamps", name: "Stamps", href: "/admin/stamps", icon: Stamp },
+  { id: "jobs", name: "Scheduled jobs", href: "/admin/jobs", icon: Activity },
+  {
+    id: "talent",
+    name: "Talent Network",
+    href: "/admin/talent",
+    icon: UserSearch,
+  },
+];
+
 interface SidebarItemProps {
   item: NavbarItem;
   isActive: boolean;
@@ -127,7 +151,8 @@ function Sidebar({
   const currentPath = pathname;
 
   const isActive = useCallback(
-    (href: string) => currentPath === href,
+    (href: string, exact = false) =>
+      currentPath === href || (!exact && !!currentPath?.startsWith(href + "/")),
     [currentPath],
   );
 
@@ -222,57 +247,24 @@ function Sidebar({
         </CollapsibleSection>
       )}
 
-      {reviewLearning && (
-        <SidebarItem
-          item={{
-            id: "course-reviews",
-            name: "Learning administration",
-            href: "/admin/learn",
-            icon: GraduationCap,
-          }}
-          isActive={isActive("/admin/learn")}
-          onClick={() => handleNavigation("/admin/learn")}
-        />
-      )}
-
-      {isAdmin && (
-        <CollapsibleSection title="Admin" defaultOpen={false}>
+      {(isAdmin || reviewLearning) && (
+        <CollapsibleSection
+          title="Admin"
+          defaultOpen={!!currentPath?.startsWith("/admin")}
+        >
           <div className="space-y-1">
-            <Link
-              href="/admin"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <ShieldCheck className="mr-3 h-4 w-4" />
-              Admin Panel
-            </Link>
-            <Link
-              href="/admin/bounties"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <Trophy className="mr-3 h-4 w-4" />
-              Bounty Screening
-            </Link>
-            <Link
-              href="/admin/stamps"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <Stamp className="mr-3 h-4 w-4" />
-              Stamps
-            </Link>
-            <Link
-              href="/admin/jobs"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <Activity className="mr-3 h-4 w-4" />
-              Scheduled jobs
-            </Link>
-            <Link
-              href="/admin/talent"
-              className="flex w-full items-center justify-start rounded-md px-3 py-2 text-sm font-medium text-dao-cool hover:text-white hover:bg-dao-surface/50 transition-colors duration-200"
-            >
-              <UserSearch className="mr-3 h-4 w-4" />
-              Talent Network
-            </Link>
+            {adminItems
+              .filter((item) =>
+                item.id === "learning-admin" ? reviewLearning : isAdmin,
+              )
+              .map((item) => (
+                <SidebarItem
+                  key={item.id}
+                  item={item}
+                  isActive={isActive(item.href, item.href === "/admin")}
+                  onClick={() => handleNavigation(item.href)}
+                />
+              ))}
           </div>
         </CollapsibleSection>
       )}

@@ -17,6 +17,7 @@ import {
   statusNames,
   control,
   primary,
+  workstreamName,
 } from "./presentation";
 type Attachment = z.output<typeof attachmentInput>;
 const box = "min-w-0 space-y-3 rounded-lg border bg-white p-4 sm:p-5";
@@ -129,10 +130,10 @@ export function TaskPage({ id }: { id: string }) {
   return (
     <article className="mx-auto max-w-6xl space-y-5 pb-12 text-dao-charcoal">
       <Link
-        className="text-sm text-gray-600 underline"
-        href={"/work/" + data.board.slug}
+        className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-dao-charcoal hover:underline"
+        href="/work"
       >
-        {data.board.name}
+        <span aria-hidden>←</span> Work
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -320,7 +321,8 @@ export function TaskPage({ id }: { id: string }) {
                 Priority: task.priority,
                 Reward: task.rewardPoints + " points",
                 Due: task.dueAt?.slice(0, 10) ?? "None",
-                Labels: task.labels.join(", ") || "None",
+                Workstreams:
+                  task.labels.map(workstreamName).join(", ") || "None",
                 Course:
                   data.courses.find((c) => c.id === task.requiredCourseId)
                     ?.title ?? "None",

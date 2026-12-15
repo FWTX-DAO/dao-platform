@@ -130,7 +130,7 @@ export function DashboardClient() {
             className="flex flex-wrap items-center gap-x-7 gap-y-3 rounded-lg border bg-white px-5 py-4 text-sm"
           >
             <Link
-              href="/work#my-tasks"
+              href="/work?owner=me"
               className="font-semibold text-violet-700 hover:underline"
             >
               My tasks

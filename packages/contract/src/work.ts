@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+/** Work runs on one DAO Ops board. Workstreams are task labels. */
+export const MASTER_BOARD = "dao-ops";
 export const boardRole = z.enum(["viewer", "contributor", "steward"]);
 export const taskStatus = z.enum([
   "backlog",

@@ -27,7 +27,8 @@
     "db:feature-migration": "bun packages/db/src/referral-migration.ts",
     "points:verify": "bun packages/db/src/verify-points.ts",
     "learn:sync": "bun packages/content/src/sync.ts",
-    "seed:work": "bun packages/core/src/work/seed.ts"
+    "seed:work": "bun packages/core/src/work/seed.ts",
+    "work:consolidate": "bun packages/core/src/work/consolidate.ts"
   },
   "devDependencies": {
     "@coinbase/cdp-sdk": "1.60.0",

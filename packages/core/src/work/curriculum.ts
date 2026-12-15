@@ -2,6 +2,7 @@ import { generateId } from "@utils/id-generator";
 import { WorkRepository } from "./repository";
 import type { Database } from "@core/database";
 import { resolveSteward } from "./seed";
+import { MASTER_BOARD } from "@dao/contract/work";
 
 const topics = [
   [
@@ -90,10 +91,10 @@ export async function seedCurriculum(database: Database, email: string) {
   return database.transaction(async (tx) => {
     const steward = await resolveSteward(tx, email);
     const repo = new WorkRepository(tx);
-    const board = await repo.board("curriculum", steward, true);
+    const board = await repo.board(MASTER_BOARD, steward, true);
     if (board.role !== "steward")
       throw new Error(
-        "Seed the Curriculum board with its designated steward first",
+        "Seed the DAO Ops board with its designated steward first",
       );
     let created = 0;
     for (const [slug, title, brief] of topics) {
