@@ -96,9 +96,12 @@ export async function seedBoards(database: Database, email: string) {
 
 if (import.meta.main) {
   try {
+    const email = process.env.BOARD_STEWARD_EMAIL ?? "";
+    const boards = await seedBoards(db, email);
+    const { seedCurriculum } = await import("./curriculum");
     console.log(
       JSON.stringify(
-        await seedBoards(db, process.env.BOARD_STEWARD_EMAIL ?? ""),
+        { boards, curriculum: await seedCurriculum(db, email) },
         null,
         2,
       ),

@@ -1,6 +1,7 @@
 import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import { generateId } from "@utils/id-generator";
 import { WorkService } from "@core/work/service";
+import { seedCurriculum } from "@core/work/curriculum";
 import { seedBoards } from "@core/work/seed";
 import { createPlatformTestDb } from "./helpers/platform-db";
 
@@ -49,6 +50,20 @@ describe.skipIf(!baseUrl)("Work boards", () => {
     expect(
       (await seedBoards(fixture.db, email)).filter((b) => b.created),
     ).toHaveLength(0);
+    expect(await seedCurriculum(fixture.db, email)).toEqual({
+      created: 16,
+      topics: 16,
+    });
+    expect(await seedCurriculum(fixture.db, email)).toEqual({
+      created: 0,
+      topics: 16,
+    });
+    const curriculum = await steward.board("curriculum");
+    expect(
+      curriculum.tasks.every(
+        (t) => t.ownerMemberId === stewardId && t.status === "backlog",
+      ),
+    ).toBe(true);
     expect((await contributor.home()).boards.map((b) => b.slug)).toEqual([
       "dao-ops",
     ]);
