@@ -6,10 +6,6 @@ import type {
   EmailWithMetadata,
   GoogleOAuthWithMetadata,
 } from "@privy-io/react-auth";
-
-// Fixtures for the two SDK shapes are checked against the SDKs' own types,
-// so a field that neither SDK returns fails to compile.
-type ServerEmail = Extract<ServerAccount, { type: "email" }>;
 import {
   hasCompletedOnboarding,
   validateUsernameFormat,
@@ -21,6 +17,36 @@ import {
 } from "@utils/referrals";
 import { referralInvoiceAmount } from "@services/subscriptions/services/referral-invoice";
 import { databaseConnectionOptions } from "@core/database/connection-options";
+
+// Each fixture is declared with its SDK's own account type, so a field that
+// SDK does not return fails to compile.
+const serverEmail: Extract<ServerAccount, { type: "email" }> = {
+  type: "email",
+  address: " Member@Example.com ",
+  verified_at: 100,
+  first_verified_at: 100,
+  latest_verified_at: 100,
+};
+const browserEmail: EmailWithMetadata = {
+  type: "email",
+  address: "Member@Example.com",
+  firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
+  latestVerifiedAt: new Date("2026-12-15T17:24:00Z"),
+};
+const browserGoogle: GoogleOAuthWithMetadata = {
+  type: "google_oauth",
+  subject: "google-subject",
+  email: "google@example.com",
+  name: null,
+  firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
+  latestVerifiedAt: null,
+};
+const browserPendingEmail: EmailWithMetadata = {
+  type: "email",
+  address: "pending@example.com",
+  firstVerifiedAt: null,
+  latestVerifiedAt: null,
+};
 
 describe("verified onboarding identity", () => {
   test("reserves every user_ prefix, including mixed case and nonstandard suffixes", () => {
@@ -43,52 +69,13 @@ describe("verified onboarding identity", () => {
     expect(validateUsernameFormat("civic_member").valid).toBe(true);
   });
   test("accepts verified linked emails and normalizes them", () => {
-    expect(
-      getVerifiedEmail([
-        {
-          type: "email",
-          address: " Member@Example.com ",
-          verified_at: 100,
-          first_verified_at: 100,
-          latest_verified_at: 100,
-        } satisfies ServerEmail,
-      ]),
-    ).toBe("member@example.com");
+    expect(getVerifiedEmail([serverEmail])).toBe("member@example.com");
   });
   test("reads the browser SDK's account shape", () => {
     // @privy-io/react-auth maps linked accounts to these fields, not verified_at.
-    expect(
-      getVerifiedEmail([
-        {
-          type: "email",
-          address: "Member@Example.com",
-          firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
-          latestVerifiedAt: new Date("2026-12-15T17:24:00Z"),
-        } satisfies EmailWithMetadata,
-      ]),
-    ).toBe("member@example.com");
-    expect(
-      getVerifiedEmail([
-        {
-          type: "google_oauth",
-          subject: "google-subject",
-          email: "google@example.com",
-          name: null,
-          firstVerifiedAt: new Date("2026-12-15T15:27:43Z"),
-          latestVerifiedAt: null,
-        } satisfies GoogleOAuthWithMetadata,
-      ]),
-    ).toBe("google@example.com");
-    expect(
-      getVerifiedEmail([
-        {
-          type: "email",
-          address: "pending@example.com",
-          firstVerifiedAt: null,
-          latestVerifiedAt: null,
-        } satisfies EmailWithMetadata,
-      ]),
-    ).toBeNull();
+    expect(getVerifiedEmail([browserEmail])).toBe("member@example.com");
+    expect(getVerifiedEmail([browserGoogle])).toBe("google@example.com");
+    expect(getVerifiedEmail([browserPendingEmail])).toBeNull();
   });
   test("does not trust unverified imports, wallet accounts, or OAuth without an email", () => {
     expect(
