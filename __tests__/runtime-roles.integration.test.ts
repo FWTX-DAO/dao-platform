@@ -91,8 +91,13 @@ async function payInvoice(env: Bindings, memberId: string) {
       );
       if (url.pathname === "/v1/invoices/" + invoice.id)
         return Response.json(invoice);
-      if (url.pathname === "/v1/subscriptions/" + subscription.id)
-        return Response.json(subscription);
+      if (url.pathname === "/v1/subscriptions")
+        return Response.json({
+          object: "list",
+          url: "/v1/subscriptions",
+          data: [subscription],
+          has_more: false,
+        });
       throw Error("Unexpected Stripe read");
     }) as typeof fetch),
   });
@@ -106,7 +111,13 @@ async function payInvoice(env: Bindings, memberId: string) {
     const payload = JSON.stringify({
       id: "evt_role_test",
       type: "invoice.paid",
-      data: { object: { id: invoice.id } },
+      data: {
+        object: {
+          id: invoice.id,
+          object: "invoice",
+          customer: invoice.customer,
+        },
+      },
     });
     const signature = await stripe.webhooks.generateTestHeaderStringAsync({
       payload,

@@ -104,6 +104,15 @@ describe.skipIf(!testUrl)("Worker identity on disposable PostgreSQL", () => {
           url.pathname === "/v1/customers/cus_fixture"
         )
           return Response.json({ id: "cus_fixture", object: "customer" });
+        if (request.method === "GET" && url.pathname === "/v1/subscriptions") {
+          expect(url.searchParams.get("customer")).toBe("cus_fixture");
+          return Response.json({
+            object: "list",
+            url: "/v1/subscriptions",
+            data: [],
+            has_more: false,
+          });
+        }
         const body = new URLSearchParams(await request.text());
         if (url.pathname === "/v1/customers") {
           expect(body.get("metadata[memberId]")).toBe(memberId);

@@ -1,17 +1,7 @@
-import Stripe from "stripe";
 import { PrivyClient } from "@privy-io/node";
 import { membersService } from "@services/members";
 import { getOrCreateUser } from "@core/database/queries/users";
-
-let _stripe: Stripe | null = null;
-function getStripe() {
-  if (!_stripe)
-    _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-      apiVersion: "2026-09-30.endive",
-      httpClient: Stripe.createFetchHttpClient(),
-    });
-  return _stripe;
-}
+import { subscriptionsService } from "@services/subscriptions";
 
 let _privy: PrivyClient | null = null;
 function getPrivy() {
@@ -57,11 +47,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const stripe = getStripe();
-  // Validate the stored customer exists in the current Stripe mode
-  try {
-    await stripe.customers.retrieve(member.stripeCustomerId);
-  } catch {
+  const stripe = subscriptionsService.getStripe();
+  // A deleted customer, or one from the other Stripe mode, cannot open the portal.
+  const customer = await stripe.customers
+    .retrieve(member.stripeCustomerId)
+    .catch((err: { code?: string }) => {
+      if (err.code === "resource_missing") return null;
+      throw err;
+    });
+  if (!customer || customer.deleted) {
     console.warn(
       "[portal] Stored customer invalid (mode mismatch?):",
       member.stripeCustomerId,

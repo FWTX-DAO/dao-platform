@@ -5,6 +5,8 @@ import type { SubscriptionTier } from "@shared/hooks/useSubscriptions";
 interface SubscriptionCardProps {
   tier: SubscriptionTier;
   isCurrentTier: boolean;
+  /** False while a membership exists: plan changes happen in the billing portal. */
+  selectable?: boolean;
   onSelect: (tierId: string) => void;
   isLoading?: boolean;
 }
@@ -12,6 +14,7 @@ interface SubscriptionCardProps {
 function SubscriptionCard({
   tier,
   isCurrentTier,
+  selectable = true,
   onSelect,
   isLoading,
 }: SubscriptionCardProps) {
@@ -80,7 +83,7 @@ function SubscriptionCard({
         </ul>
       )}
 
-      {!isCurrentTier && tier.priceCents > 0 && (
+      {selectable && !isCurrentTier && tier.priceCents > 0 && (
         <button
           onClick={() => onSelect(tier.id)}
           disabled={isLoading}

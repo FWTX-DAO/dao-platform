@@ -19,7 +19,7 @@ describe.skipIf(!testUrl)(
     let store: typeof import("@core/database");
     let queries: typeof import("@core/database/queries/users");
     let onboarding: typeof import("@services/members/services/onboarding.service");
-    let invoiceService: typeof import("@services/subscriptions/services/membership-invoice.service");
+    let billing: typeof import("@services/subscriptions/services/stripe-sync");
     let referrals: typeof import("@services/referrals");
     let monthlyTierId: string;
     let annualTierId: string;
@@ -42,8 +42,7 @@ describe.skipIf(!testUrl)(
       queries = await import("@core/database/queries/users");
       onboarding =
         await import("@services/members/services/onboarding.service");
-      invoiceService =
-        await import("@services/subscriptions/services/membership-invoice.service");
+      billing = await import("@services/subscriptions/services/stripe-sync");
       referrals = await import("@services/referrals");
     });
 
@@ -464,7 +463,9 @@ describe.skipIf(!testUrl)(
             throw new Error("Unexpected pagination");
           },
         },
-        subscriptions: { retrieve: async () => remote },
+        subscriptions: {
+          list: () => ({ autoPagingToArray: async () => [remote] }),
+        },
         checkout: {
           sessions: {
             list: async () => ({
@@ -482,6 +483,12 @@ describe.skipIf(!testUrl)(
       } as unknown as Stripe;
       return { client, invoice, remote };
     }
+
+    const pay = (invoiceId: string, client: Stripe) =>
+      billing.syncStripeCustomer(client, "cus_fixture", {
+        id: invoiceId,
+        failed: false,
+      });
 
     test("the original and replacement webhook signatures fulfill one paid invoice across both deliveries", async () => {
       const { default: api } = await import("../apps/api/src");
@@ -512,7 +519,13 @@ describe.skipIf(!testUrl)(
         const payload = JSON.stringify({
           id: "evt_paid",
           type: "invoice.paid",
-          data: { object: { id: "in_paid" } },
+          data: {
+            object: {
+              id: "in_paid",
+              object: "invoice",
+              customer: "cus_fixture",
+            },
+          },
         });
         const deliver = (signature?: string) =>
           api.request(
@@ -553,9 +566,7 @@ describe.skipIf(!testUrl)(
       const setup = await referredMember();
       const stripe = stripeFixture(setup.memberId);
       await Promise.all(
-        Array.from({ length: 4 }, () =>
-          invoiceService.processMembershipInvoice("in_first", stripe.client),
-        ),
+        Array.from({ length: 4 }, () => pay("in_first", stripe.client)),
       );
       expect(await points(setup.referrerMemberId)).toBe(15);
       expect(await store.db.select().from(store.subscriptions)).toHaveLength(1);
@@ -579,15 +590,9 @@ describe.skipIf(!testUrl)(
     test("first annual payment and renewal each earn 120 points", async () => {
       const setup = await referredMember();
       const stripe = stripeFixture(setup.memberId, true);
-      await invoiceService.processMembershipInvoice(
-        "in_annual_first",
-        stripe.client,
-      );
+      await pay("in_annual_first", stripe.client);
       stripe.invoice.billing_reason = "subscription_cycle";
-      await invoiceService.processMembershipInvoice(
-        "in_annual_renewal",
-        stripe.client,
-      );
+      await pay("in_annual_renewal", stripe.client);
       expect(await points(setup.referrerMemberId)).toBe(245);
       expect(await points(setup.memberId)).toBe(100);
     });
@@ -595,11 +600,11 @@ describe.skipIf(!testUrl)(
     test("a monthly member switching to annual earns annual points even with old checkout metadata", async () => {
       const setup = await referredMember();
       const monthly = stripeFixture(setup.memberId);
-      await invoiceService.processMembershipInvoice("in_month", monthly.client);
+      await pay("in_month", monthly.client);
       const annual = stripeFixture(setup.memberId, true);
       annual.remote.metadata.tierId = monthlyTierId;
       annual.invoice.billing_reason = "subscription_cycle";
-      await invoiceService.processMembershipInvoice("in_year", annual.client);
+      await pay("in_year", annual.client);
       expect(await points(setup.referrerMemberId)).toBe(135);
       const [member] = await store.db
         .select()
@@ -612,9 +617,9 @@ describe.skipIf(!testUrl)(
       const setup = await referredMember();
       const stripe = stripeFixture(setup.memberId);
       await store.db.delete(store.roles).where(eq(store.roles.name, "member"));
-      await expect(
-        invoiceService.processMembershipInvoice("in_retry", stripe.client),
-      ).rejects.toThrow("Member role");
+      await expect(pay("in_retry", stripe.client)).rejects.toThrow(
+        'Role "member"',
+      );
       expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
         0,
       );
@@ -626,7 +631,7 @@ describe.skipIf(!testUrl)(
         displayName: "Member",
         level: 10,
       });
-      await invoiceService.processMembershipInvoice("in_retry", stripe.client);
+      await pay("in_retry", stripe.client);
       expect(await points(setup.referrerMemberId)).toBe(15);
     });
 
@@ -634,7 +639,7 @@ describe.skipIf(!testUrl)(
       const setup = await referredMember();
       const stripe = stripeFixture(setup.memberId);
       stripe.remote.metadata = {};
-      await invoiceService.processMembershipInvoice("in_legacy", stripe.client);
+      await pay("in_legacy", stripe.client);
       expect(await points(setup.referrerMemberId)).toBe(15);
     });
 
@@ -642,16 +647,13 @@ describe.skipIf(!testUrl)(
       const setup = await referredMember();
       const stripe = stripeFixture(setup.memberId);
       stripe.invoice.status = "open";
-      await invoiceService.processMembershipInvoice("in_unpaid", stripe.client);
+      await pay("in_unpaid", stripe.client);
       expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
         0,
       );
       stripe.invoice.status = "paid";
       stripe.invoice.status_transitions.paid_at = 1;
-      await invoiceService.processMembershipInvoice(
-        "in_historical",
-        stripe.client,
-      );
+      await pay("in_historical", stripe.client);
       expect(await points(setup.referrerMemberId)).toBe(5);
     });
 

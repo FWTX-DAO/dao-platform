@@ -50,6 +50,9 @@ export default function SubscriptionsPage() {
   }, [success, queryClient]);
 
   const isLoading = tiersLoading || subLoading;
+  // Stripe is still billing these, but only active and trialing carry paid standing.
+  const delinquent =
+    !!subscription && !["active", "trialing"].includes(subscription.status);
 
   const handleSelect = (tierId: string) => {
     checkout.mutate(tierId);
@@ -118,15 +121,38 @@ export default function SubscriptionsPage() {
         </div>
       )}
 
-      {subscription && (
+      {subscription && delinquent && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-4 flex items-center justify-between gap-4"
+        >
+          <div>
+            <p className="text-sm font-medium text-amber-900">
+              Your last membership payment didn&apos;t go through
+            </p>
+            <p className="text-xs text-amber-800 mt-0.5">
+              You&apos;re an observer until it&apos;s paid. Update your payment
+              method and your membership returns automatically.
+            </p>
+          </div>
+          <button
+            onClick={handleManage}
+            disabled={portal.isPending}
+            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-md hover:bg-amber-700 transition-colors disabled:opacity-50"
+          >
+            {portal.isPending ? "Opening…" : "Update payment"}
+          </button>
+        </div>
+      )}
+
+      {subscription && !delinquent && (
         <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-violet-800">
               You have an active membership
             </p>
             <p className="text-xs text-violet-600 mt-0.5">
-              Status: {subscription.status} &middot; Manage billing, update
-              payment method, or cancel.
+              Change plans, update your payment method, or cancel.
             </p>
           </div>
           <button
@@ -148,6 +174,7 @@ export default function SubscriptionsPage() {
               key={tier.id}
               tier={tier}
               isCurrentTier={subscription?.tierId === tier.id}
+              selectable={!subscription}
               onSelect={handleSelect}
               isLoading={checkout.isPending}
             />

@@ -281,22 +281,6 @@ export class MembersRepository {
       .limit(filters.limit ?? 50)
       .offset(filters.offset ?? 0);
   }
-
-  async findByStripeCustomerId(stripeCustomerId: string) {
-    const results = await db
-      .select()
-      .from(members)
-      .where(eq(members.stripeCustomerId, stripeCustomerId))
-      .limit(1);
-    return results[0] ?? null;
-  }
-
-  async updateCurrentTier(userId: string, tierId: string) {
-    await db
-      .update(members)
-      .set({ currentTierId: tierId, updatedAt: new Date() })
-      .where(eq(members.userId, userId));
-  }
 }
 
 export const membersRepository = new MembersRepository();

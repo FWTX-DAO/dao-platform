@@ -18,6 +18,11 @@
     }
   },
   "workers_dev": true,
+  "triggers": {
+    "crons": [
+      "41 6 * * *"
+    ]
+  },
   "secrets": {
     "required": [
       "NEXT_PUBLIC_PRIVY_APP_ID",

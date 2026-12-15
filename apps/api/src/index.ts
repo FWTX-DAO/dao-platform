@@ -9,6 +9,7 @@ import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { withRequestDatabase } from "@core/database";
+import { subscriptionsService } from "@services/subscriptions";
 import { createTokenVerifier } from "@core/auth/token-verifier";
 import { router } from "./router";
 import type { Bindings, RequestContext } from "./procedures";
@@ -88,4 +89,13 @@ for (const [prefix, handler] of [
   });
 }
 
-export default api;
+// Webhooks keep billing current. This daily pass repairs any delivery Stripe gave up on.
+export default Object.assign(api, {
+  async scheduled(_controller: unknown, env: Bindings) {
+    const connection = env.HYPERDRIVE?.connectionString;
+    if (!connection || !process.env.STRIPE_SECRET_KEY) return;
+    await withRequestDatabase(connection, () =>
+      subscriptionsService.reconcile(),
+    );
+  },
+});

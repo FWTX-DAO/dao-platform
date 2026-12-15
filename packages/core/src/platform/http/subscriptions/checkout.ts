@@ -1,21 +1,12 @@
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { PrivyClient } from "@privy-io/node";
 import { membersService } from "@services/members";
 import { getOrCreateUser } from "@core/database/queries/users";
 import { db, membershipTiers, members } from "@core/database";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import { subscriptionsService, tierPriceId } from "@services/subscriptions";
 import { getVerifiedEmail } from "@utils/verified-email";
 import { hasCompletedOnboarding } from "@utils/onboarding";
-
-let _stripe: Stripe | null = null;
-function getStripe() {
-  if (!_stripe)
-    _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-      apiVersion: "2026-09-30.endive",
-      httpClient: Stripe.createFetchHttpClient(),
-    });
-  return _stripe;
-}
 
 let _privy: PrivyClient | null = null;
 function getPrivy() {
@@ -82,67 +73,46 @@ export async function POST(request: Request) {
     }
 
     // Step 6: Tier lookup
-    const tier = await db
+    const [tier] = await db
       .select()
       .from(membershipTiers)
       .where(eq(membershipTiers.id, tierId))
       .limit(1);
-
-    // Env vars take priority so the same DB works across test/live Stripe modes
-    const tierName = tier[0]?.name;
-    const envPrice =
-      tierName === "monthly" || tierName === "pro"
-        ? process.env.STRIPE_PRICE_MONTHLY
-        : tierName === "annual"
-          ? process.env.STRIPE_PRICE_ANNUAL
-          : null;
-    const priceId = envPrice || tier[0]?.stripePriceId;
-    if (!tier[0] || !priceId) {
+    const priceId = tier && tierPriceId(tier);
+    if (!tier || !priceId) {
       return Response.json(
         {
-          error: `Invalid tier or missing Stripe price. Tier: ${tier[0]?.name ?? "not found"}, priceId: ${priceId ?? "null"}`,
+          error: `Invalid tier or missing Stripe price. Tier: ${tier?.name ?? "not found"}, priceId: ${priceId ?? "null"}`,
         },
         { status: 400 },
       );
     }
 
-    // Step 7: Resolve or create Stripe customer
-    // If the stored customer ID belongs to a different Stripe mode (test vs live),
-    // Stripe will reject it. In that case, create a fresh customer in the current mode.
-    const stripe = getStripe();
-    let stripeCustomerId = member.stripeCustomerId;
-
-    const ensureStripeCustomer = async (): Promise<string> => {
-      if (stripeCustomerId) {
-        try {
-          // Validate the stored customer still exists in the current Stripe mode
-          await stripe.customers.retrieve(stripeCustomerId);
-          return stripeCustomerId;
-        } catch {
-          console.warn(
-            "[checkout] Stored customer invalid, creating new one. Old:",
-            stripeCustomerId,
-          );
-        }
-      }
-
-      const customer = await stripe.customers.create({
+    // Step 7: Resolve the member's one Stripe customer
+    const stripe = subscriptionsService.getStripe();
+    const stripeCustomerId = await billingCustomer(
+      stripe,
+      member.id,
+      member.stripeCustomerId,
+      {
         email: verifiedEmail!,
         metadata: { userId: user.id, memberId: member.id },
-      });
-      console.log("[checkout] Stripe customer created:", customer.id);
+      },
+    );
 
-      await db
-        .update(members)
-        .set({ stripeCustomerId: customer.id, updatedAt: new Date() })
-        .where(eq(members.id, member.id));
+    // Step 8: One membership per member. Past-due, unpaid and plan changes are
+    // settled in the billing portal so a second subscription is never created.
+    await subscriptionsService.syncCustomer(stripeCustomerId);
+    if (await subscriptionsService.getCurrentSubscription(member.id))
+      return Response.json(
+        {
+          error:
+            "You already have a membership. Manage it from the billing page.",
+        },
+        { status: 409 },
+      );
 
-      return customer.id;
-    };
-
-    stripeCustomerId = await ensureStripeCustomer();
-
-    // Step 8: Create checkout session
+    // Step 9: Create checkout session
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://dao.fwtx.city";
     const session = await stripe.checkout.sessions.create({
       customer: stripeCustomerId,
@@ -162,4 +132,46 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+}
+
+/**
+ * Reuse the member's Stripe customer. A new one replaces it only when Stripe no
+ * longer has it (for example a test-mode ID in live mode). Concurrent checkouts
+ * keep whichever customer was stored first, so payments never split across two.
+ */
+export async function billingCustomer(
+  stripe: Stripe,
+  memberId: string,
+  stored: string | null,
+  details: Stripe.CustomerCreateParams,
+): Promise<string> {
+  if (stored) {
+    try {
+      const customer = await stripe.customers.retrieve(stored);
+      if (!customer.deleted) return stored;
+    } catch (err) {
+      if ((err as { code?: string }).code !== "resource_missing") throw err;
+    }
+    console.warn("[checkout] Replacing missing Stripe customer:", stored);
+  }
+  const created = await stripe.customers.create(details);
+  const [claimed] = await db
+    .update(members)
+    .set({ stripeCustomerId: created.id, updatedAt: new Date() })
+    .where(
+      and(
+        eq(members.id, memberId),
+        stored
+          ? eq(members.stripeCustomerId, stored)
+          : isNull(members.stripeCustomerId),
+      ),
+    )
+    .returning({ id: members.stripeCustomerId });
+  if (claimed) return created.id;
+  const [current] = await db
+    .select({ id: members.stripeCustomerId })
+    .from(members)
+    .where(eq(members.id, memberId));
+  if (!current?.id) throw new Error("Stripe customer could not be stored");
+  return current.id;
 }

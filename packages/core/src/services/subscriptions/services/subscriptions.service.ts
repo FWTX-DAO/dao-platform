@@ -1,220 +1,106 @@
-import { db } from "@core/database";
-import { members } from "@core/database/schema";
-import { eq } from "drizzle-orm";
-import { NotFoundError } from "@core/errors";
-import { SubscriptionsRepository } from "./subscriptions.repository";
-import { rbacService } from "@services/rbac";
-import { activitiesService } from "@services/activities";
-import Stripe from "stripe";
-import { processMembershipInvoice } from "./membership-invoice.service";
+import type Stripe from "stripe";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { db, members, membershipTiers, subscriptions } from "@core/database";
+import { getStripe, idOf } from "./stripe";
+import { OPEN_STATUSES, syncStripeCustomer } from "./stripe-sync";
 
-// Stripe has stopped collecting on these. past_due keeps access while Stripe retries.
-const ENDED_STATUSES = new Set(["unpaid", "canceled", "incomplete_expired"]);
+// Each of these carries the customer whose memberships may have changed.
+const SYNC_EVENTS = new Set<string>([
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
+  "invoice.paid",
+  "invoice.payment_succeeded",
+  "invoice.payment_failed",
+]);
 
 export class SubscriptionsService {
-  private _stripe: Stripe | null = null;
-
-  constructor(private repository: SubscriptionsRepository) {}
-
-  private getStripe(): Stripe {
-    if (!this._stripe) {
-      this._stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-        apiVersion: "2026-09-30.endive",
-      });
-    }
-    return this._stripe;
-  }
-
-  /** Return the member to guest standing unless another subscription is active. */
-  private async endPaidAccess(memberId: string) {
-    if (await this.repository.findActiveByMember(memberId)) return;
-    await rbacService.revokeRole(memberId, "member");
-    await rbacService.assignRole(memberId, "guest");
-    await this.repository.clearMemberTier(memberId);
+  getStripe(): Stripe {
+    return getStripe();
   }
 
   async getActiveTiers() {
-    return this.repository.findAllTiers();
+    return db
+      .select()
+      .from(membershipTiers)
+      .where(eq(membershipTiers.isActive, true))
+      .orderBy(membershipTiers.sortOrder);
   }
 
-  async getActiveSubscription(memberId: string) {
-    return this.repository.findActiveByMember(memberId);
+  /** The newest subscription Stripe still bills, including past_due and unpaid. */
+  async getCurrentSubscription(memberId: string) {
+    const [current] = await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.memberId, memberId),
+          inArray(subscriptions.status, OPEN_STATUSES),
+        ),
+      )
+      .orderBy(desc(subscriptions.createdAt))
+      .limit(1);
+    return current ?? null;
   }
 
-  async createSubscription(
-    memberId: string,
-    tierId: string,
-    stripeData: {
-      stripeSubscriptionId?: string;
-      stripeCustomerId: string;
-      periodStart?: string;
-      periodEnd?: string;
-    },
-  ) {
-    const tier = await this.repository.findTierById(tierId);
-    if (!tier) throw new NotFoundError("Membership tier");
-
-    const sub = await this.repository.create({
-      memberId,
-      tierId,
-      stripeSubscriptionId: stripeData.stripeSubscriptionId,
-      stripeCustomerId: stripeData.stripeCustomerId,
-      currentPeriodStart: stripeData.periodStart,
-      currentPeriodEnd: stripeData.periodEnd,
-    });
-
-    // Update member's current tier
-    await db
-      .update(members)
-      .set({
-        currentTierId: tierId,
-        stripeCustomerId: stripeData.stripeCustomerId,
-        updatedAt: new Date(),
-      })
-      .where(eq(members.id, memberId));
-
-    // Track subscription activity — resolve userId from memberId
-    const member = await db
-      .select({ userId: members.userId })
-      .from(members)
-      .where(eq(members.id, memberId))
-      .limit(1)
-      .then((r) => r[0]);
-    if (member) {
-      await activitiesService.trackActivity(
-        member.userId,
-        "subscription_created",
-        "subscription",
-        sub.id,
-      );
-    }
-
-    return sub;
-  }
-
-  /**
-   * Process incoming Stripe webhook events.
-   * Handles subscription lifecycle and syncs RBAC roles automatically.
-   */
+  /** Every handled event re-syncs its customer from Stripe, so order and retries do not matter. */
   async updateFromWebhook(event: Stripe.Event) {
-    switch (event.type) {
-      case "checkout.session.completed":
-      case "checkout.session.async_payment_succeeded": {
-        const session = event.data.object as Stripe.Checkout.Session;
-        if (
-          session.mode !== "subscription" ||
-          session.payment_status !== "paid"
-        )
-          break;
-        const invoiceId =
-          typeof session.invoice === "string"
-            ? session.invoice
-            : session.invoice?.id;
-        if (!invoiceId)
-          throw new Error("Paid membership checkout has no invoice");
-        await processMembershipInvoice(invoiceId, this.getStripe());
-        break;
-      }
-
-      case "customer.subscription.updated": {
-        const stripeSub = await this.getStripe().subscriptions.retrieve(
-          (event.data.object as Stripe.Subscription).id,
-        );
-        const sub = await this.repository.findByStripeSubscriptionId(
-          stripeSub.id,
-        );
-        if (!sub) break;
-        // Period data lives on subscription items in Stripe SDK v20+
-        const item = stripeSub.items?.data?.[0];
-        await this.repository.update(sub.id, {
-          status: stripeSub.status,
-          ...(item?.current_period_start && {
-            currentPeriodStart: new Date(item.current_period_start * 1000),
-          }),
-          ...(item?.current_period_end && {
-            currentPeriodEnd: new Date(item.current_period_end * 1000),
-          }),
-        });
-        // Unpaid subscriptions can stay undeleted indefinitely, depending on
-        // the Stripe retry settings, so end paid standing here too.
-        if (ENDED_STATUSES.has(stripeSub.status))
-          await this.endPaidAccess(sub.memberId);
-        break;
-      }
-
-      case "customer.subscription.deleted": {
-        const stripeSub = event.data.object as Stripe.Subscription;
-        const sub = await this.repository.findByStripeSubscriptionId(
-          stripeSub.id,
-        );
-        if (!sub) break;
-        await this.repository.update(sub.id, {
-          status: "canceled",
-          canceledAt: new Date(),
-        });
-
-        await this.endPaidAccess(sub.memberId);
-        break;
-      }
-
-      case "invoice.paid":
-      case "invoice.payment_succeeded": {
-        const invoice = event.data.object as Stripe.Invoice;
-        await processMembershipInvoice(invoice.id, this.getStripe());
-        break;
-      }
-
-      case "invoice.payment_failed": {
-        const invoice = await this.getStripe().invoices.retrieve(
-          (event.data.object as Stripe.Invoice).id,
-        );
-        if (invoice.status === "paid") {
-          await processMembershipInvoice(invoice.id, this.getStripe());
-          break;
-        }
-        const subRefFailed = invoice.parent?.subscription_details?.subscription;
-        const subIdFailed =
-          typeof subRefFailed === "string" ? subRefFailed : subRefFailed?.id;
-        if (!subIdFailed) break;
-        const sub =
-          await this.repository.findByStripeSubscriptionId(subIdFailed);
-        if (!sub) break;
-        await this.repository.update(sub.id, { status: "past_due" });
-        await this.repository.createPayment({
-          subscriptionId: sub.id,
-          stripeInvoiceId: invoice.id,
-          amountCents: invoice.amount_due,
-          currency: invoice.currency,
-          status: "failed",
-          failureReason: "Payment failed",
-        });
-        break;
-      }
-    }
+    if (!SYNC_EVENTS.has(event.type)) return;
+    const object = event.data.object as {
+      id: string;
+      object: string;
+      customer?: string | { id: string } | null;
+    };
+    const customerId = idOf(object.customer);
+    if (!customerId) return;
+    await syncStripeCustomer(
+      this.getStripe(),
+      customerId,
+      object.object === "invoice"
+        ? { id: object.id, failed: event.type === "invoice.payment_failed" }
+        : undefined,
+    );
   }
 
-  async cancelSubscription(subscriptionId: string) {
-    await this.repository.update(subscriptionId, {
-      status: "canceled",
-      canceledAt: new Date(),
-    });
+  async syncCustomer(customerId: string) {
+    await syncStripeCustomer(this.getStripe(), customerId);
   }
 
-  async getPaymentHistory(memberId: string) {
-    const subs = await this.repository.findByMember(memberId);
-    const payments = [];
-    for (const sub of subs) {
-      const subPayments = await this.repository.findPaymentsBySubscription(
-        sub.id,
+  /** Repair anything a lost or exhausted webhook delivery left behind. */
+  async reconcile() {
+    const open = db
+      .selectDistinct({ customerId: subscriptions.stripeCustomerId })
+      .from(subscriptions)
+      .where(inArray(subscriptions.status, OPEN_STATUSES));
+    const paid = db
+      .selectDistinct({ customerId: members.stripeCustomerId })
+      .from(members)
+      .where(
+        and(
+          isNotNull(members.currentTierId),
+          isNotNull(members.stripeCustomerId),
+        ),
       );
-      payments.push(...subPayments);
+    const customers = new Set(
+      [...(await open), ...(await paid)].map((row) => row.customerId!),
+    );
+    let failed = 0;
+    for (const customerId of customers) {
+      try {
+        await this.syncCustomer(customerId);
+      } catch (err) {
+        failed++;
+        console.error("[billing] Reconcile failed for", customerId, err);
+      }
     }
-    // Sort by most recent
-    payments.sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
-    return payments;
+    console.log(
+      `[billing] Reconciled ${customers.size - failed}/${customers.size} customers`,
+    );
   }
 }
 
-export const subscriptionsService = new SubscriptionsService(
-  new SubscriptionsRepository(),
-);
+export const subscriptionsService = new SubscriptionsService();

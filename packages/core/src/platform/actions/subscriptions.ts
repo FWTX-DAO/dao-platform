@@ -11,5 +11,5 @@ export async function getActiveSubscription(ctx: ActionContext) {
   const { user } = await ctx.requireAuth();
   const member = await membersService.getOrCreateMember(user.id);
   if (!member) return null;
-  return subscriptionsService.getActiveSubscription(member.id);
+  return subscriptionsService.getCurrentSubscription(member.id);
 }
