@@ -192,6 +192,13 @@ describe.skipIf(!baseUrl)("targeted platform migration", () => {
     expect(run(...retireFlags).stderr.toString()).toContain(
       "absent or disabled",
     );
+    expect(
+      (
+        await db.query(`SELECT has_column_privilege('dao_platform_jobs','public.membership_tiers','price_cents','SELECT') as pricing,
+      has_column_privilege('dao_platform_jobs','public.membership_tiers','stripe_price_id','SELECT') as stripe,
+      has_column_privilege('dao_platform_jobs','public.member_roles','is_active','UPDATE') as edit`)
+      ).rows[0],
+    ).toEqual({ pricing: true, stripe: false, edit: false });
     const grants =
       await db.query(`select has_table_privilege('dao_talent_intake','talent.profiles','INSERT') as insert,
       has_table_privilege('dao_talent_intake','talent.profiles','UPDATE') as update,

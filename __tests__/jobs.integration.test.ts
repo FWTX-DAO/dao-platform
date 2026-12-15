@@ -64,7 +64,7 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
       [memberId],
     );
     await fixture.pool.query(
-      "insert into public.members(id,user_id) values($1,$1)",
+      "with t as (insert into public.membership_tiers(id,name,display_name,price_cents) values($1,'test','Test',5) returning id) insert into public.members(id,user_id,current_tier_id) select $1,$1,id from t",
       [memberId],
     );
     await fixture.pool.query(
@@ -168,13 +168,17 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
   });
   test("returns expired agent work to Ready with one ordered event", async () => {
     await fixture.db.transaction(async (tx) => {
-      await tx
-        .insert(schema.boards)
-        .values({ id: boardId, slug: "test", name: "Test" });
+      await tx.insert(schema.boards).values({
+        id: boardId,
+        slug: "test",
+        name: "Test",
+        defaultRole: "contributor",
+      });
       await tx.insert(schema.tasks).values({
         id: taskId,
         boardId,
         title: "Leased",
+        agentEligible: true,
         position: "1",
         ownerMemberId: memberId,
         creatorMemberId: memberId,
@@ -213,7 +217,7 @@ describe.skipIf(!testUrl)("scheduled DAO jobs", () => {
     const id = generateId(),
       eventKey = generateId(),
       pepper = "test-pepper",
-      payload = { kind: "released" };
+      payload = { kind: "released", boardId, taskId };
     await fixture.pool.query(
       "insert into agents.notifications(id,key_id,event_key,payload) values($1,$2,$3,$4)",
       [id, keyId, eventKey, payload],

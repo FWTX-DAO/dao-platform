@@ -1,4 +1,5 @@
 export { BoardRoom } from "./boards/room";
+import { mountMcp } from "./agents/mcp";
 import { mountBoardSocket } from "./boards/routes";
 import contentHttp from "./platform/content-http";
 import accountHttp from "./platform/account-http";
@@ -36,6 +37,7 @@ const generator = new OpenAPIGenerator({
 });
 const api = new Hono<{ Bindings: Bindings }>();
 
+mountMcp(api);
 mountBoardSocket(api);
 api.route("/api", accountHttp);
 api.route("/api", contentHttp);

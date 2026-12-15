@@ -476,6 +476,9 @@ GRANT SELECT, INSERT ON public.point_awards,public.stamp_reversals TO dao_platfo
 --> statement-breakpoint
 GRANT USAGE ON SCHEMA public,work,learn,agents,analytics,talent TO dao_platform_jobs;
 GRANT SELECT ON public.members,public.point_awards,public.member_identities,public.users,talent.profiles TO dao_platform_jobs;
+GRANT SELECT (id,is_active,price_cents) ON public.membership_tiers TO dao_platform_jobs;
+GRANT SELECT (id,level) ON public.roles TO dao_platform_jobs;
+GRANT SELECT (member_id,role_id,is_active,granted_at,expires_at) ON public.member_roles TO dao_platform_jobs;
 GRANT SELECT, INSERT, UPDATE ON public.skills,learn.courses,learn.lessons TO dao_platform_jobs;
 GRANT SELECT ON ALL TABLES IN SCHEMA work,learn,agents TO dao_platform_jobs;
 GRANT INSERT,UPDATE ON work.boards,work.tasks,work.task_assignments,work.board_events,agents.task_leases,agents.notifications TO dao_platform_jobs;
