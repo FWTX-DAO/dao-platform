@@ -1,3 +1,4 @@
+import { staffRouter } from "./learn-staff";
 import { z } from "zod";
 import * as c from "@dao/contract/learning";
 import * as repo from "@core/learn/repository";
@@ -8,6 +9,7 @@ import {
 } from "../procedures";
 
 export const learnRouter = {
+  staff: staffRouter,
   catalog: member
     .route({ method: "GET", path: "/learn/courses" })
     .input(z.strictObject({}))

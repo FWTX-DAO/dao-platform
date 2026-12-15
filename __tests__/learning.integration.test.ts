@@ -16,7 +16,7 @@ test.skipIf(!url)(
     if (
       target.hostname !== "127.0.0.1" ||
       target.port !== "55433" ||
-      !["/dao_referral_test", "/dao_learn_sync_test"].includes(target.pathname)
+      !["/dao_referral_test", "/dao_learn_test"].includes(target.pathname)
     )
       throw new Error("Use a disposable local learning database");
     await withRequestDatabase(url!, async (db) => {
