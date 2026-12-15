@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { LearningCredentials } from "./learning-credentials";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useProfile } from "@shared/hooks/useProfile";
@@ -149,12 +150,16 @@ export default function PassportPage() {
         <StatCard label="Roles" value={profile.roleNames.length} />
       </div>
 
+      <section className="mt-10">
+        <LearningCredentials />
+      </section>
+
       {/* Stamps section */}
       <div className="mt-10">
         <h2 className="font-display text-xl text-gray-900 mb-4">
           Event Stamps
         </h2>
-        {passportStamps.length === 0 ? (
+        {passportStamps.filter((s) => s.eventType !== "course").length === 0 ? (
           <EmptyState
             icon={<Award />}
             title="No stamps yet"
@@ -163,39 +168,41 @@ export default function PassportPage() {
           />
         ) : (
           <ul className="space-y-3">
-            {passportStamps.map((stamp) => (
-              <li
-                key={stamp.id}
-                className="flex items-center gap-4 bg-white rounded-lg border border-gray-200 p-4"
-              >
-                <div
-                  className="shrink-0 w-10 h-10 rounded-full bg-dao-gold/10 flex items-center justify-center"
-                  aria-hidden="true"
+            {passportStamps
+              .filter((s) => s.eventType !== "course")
+              .map((stamp) => (
+                <li
+                  key={stamp.id}
+                  className="flex items-center gap-4 bg-white rounded-lg border border-gray-200 p-4"
                 >
-                  <Calendar className="w-5 h-5 text-dao-gold" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-gray-900 truncate">
-                    {stamp.eventName}
+                  <div
+                    className="shrink-0 w-10 h-10 rounded-full bg-dao-gold/10 flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <Calendar className="w-5 h-5 text-dao-gold" />
                   </div>
-                  <div className="text-xs text-gray-500">
-                    {stamp.eventType.charAt(0).toUpperCase() +
-                      stamp.eventType.slice(1)}
-                    {stamp.eventDate && (
-                      <time
-                        dateTime={new Date(stamp.eventDate).toISOString()}
-                        suppressHydrationWarning
-                      >
-                        {` \u00B7 ${new Date(stamp.eventDate).toLocaleDateString("en-US")}`}
-                      </time>
-                    )}
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-gray-900 truncate">
+                      {stamp.eventName}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {stamp.eventType.charAt(0).toUpperCase() +
+                        stamp.eventType.slice(1)}
+                      {stamp.eventDate && (
+                        <time
+                          dateTime={new Date(stamp.eventDate).toISOString()}
+                          suppressHydrationWarning
+                        >
+                          {` \u00B7 ${new Date(stamp.eventDate).toLocaleDateString("en-US")}`}
+                        </time>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="text-sm font-semibold text-dao-gold shrink-0">
-                  +{stamp.pointsAwarded} pts
-                </div>
-              </li>
-            ))}
+                  <div className="text-sm font-semibold text-dao-gold shrink-0">
+                    +{stamp.pointsAwarded} pts
+                  </div>
+                </li>
+              ))}
           </ul>
         )}
       </div>
