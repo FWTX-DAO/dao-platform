@@ -4,7 +4,7 @@
   "dependencies": {
     "@dao/db": "workspace:*",
     "@dao/shared": "workspace:*",
-    "@privy-io/node": "^0.36.0",
+    "@privy-io/node": "^0.43.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.4.3",
     "stripe": "^23.0.1",
