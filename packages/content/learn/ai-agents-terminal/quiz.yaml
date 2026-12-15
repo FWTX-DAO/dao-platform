@@ -1,0 +1,68 @@
+passPercent: 80
+questions:
+  - id: loop-observation
+    prompt: The agent predicts one ready repair, but the baseline prints three rows. Which next action would test an explanation for the difference?
+    choices:
+      - id: a
+        text: Add LIMIT 1 to satisfy the prediction.
+      - id: b
+        text: Compare the returned IDs and statuses with the query's selection rule.
+      - id: c
+        text: Start a fresh conversation and assume the prediction was correct.
+    correctChoiceId: b
+    explanation: Comparing the observed rows with the rule reveals whether the query includes other statuses.
+  - id: workspace-scope
+    prompt: Which setup gives the agent enough access to complete this exercise?
+    choices:
+      - id: a
+        text: A blank temporary repository with the fictional fixture and workspace-scoped tools.
+      - id: b
+        text: A copy of the member database and its connection string.
+      - id: c
+        text: Access to every directory so it can search for sample data.
+    correctChoiceId: a
+    explanation: The fixture and local query contain all the information needed to test the coordinator's report.
+  - id: project-instructions
+    prompt: Which instruction will help the next agent session preserve the report contract?
+    choices:
+      - id: a
+        text: Always prefer the shortest query.
+      - id: b
+        text: Change the seed rows whenever an output check fails.
+      - id: c
+        text: Keep the shared fixture and print ID and title for ready repairs in ascending ID order.
+    correctChoiceId: c
+    explanation: A durable instruction names the data that must stay stable and the output a reviewer can check.
+  - id: sql-counterexample
+    prompt: A change hard-codes ID 1. Which test distinguishes this from filtering by ready status?
+    choices:
+      - id: a
+        text: Run the original fixture twice.
+      - id: b
+        text: Add a ready repair with ID 0 to the in-memory fixture and expect both ready rows.
+      - id: c
+        text: Check that the file contains the word SELECT.
+    correctChoiceId: b
+    explanation: The second ready repair should also appear. A fixed-ID condition cannot satisfy that case.
+  - id: mcp-arguments
+    prompt: The list_ready_repairs tool declares an empty object schema with extra properties disabled. Which request matches its contract?
+    choices:
+      - id: a
+        text: Use tools/call with the declared name and an empty arguments object.
+      - id: b
+        text: Pass the database connection string in a URL argument.
+      - id: c
+        text: Pass a SQL statement in an argument named query.
+    correctChoiceId: a
+    explanation: The operation takes no input parameters. Its server is responsible for the configured data source.
+  - id: review-evidence
+    prompt: Which submission lets a reviewer decide whether the repository change is correct?
+    choices:
+      - id: a
+        text: A message from the agent saying the fix worked.
+      - id: b
+        text: A screenshot of the first row with no query or test conditions.
+      - id: c
+        text: The scoped diff and before-and-after evidence including a second ready row and the empty case.
+    correctChoiceId: c
+    explanation: The diff shows the rule and the recorded checks show how that rule behaves on different inputs.

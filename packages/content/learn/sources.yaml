@@ -1,0 +1,6 @@
+sources:
+  - id: fwtx-dao
+    kind: original
+    repository: https://github.com/FWTX-DAO/dao-platform
+    license: MIT
+    attribution: Fort Worth DAO

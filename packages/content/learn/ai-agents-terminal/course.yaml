@@ -1,0 +1,45 @@
+slug: ai-agents-terminal
+title: AI Agents in the Terminal
+summary: Guide an agent through a small SQL report fix, inspect its decisions, and submit a tested change for human review.
+tier: free
+status: published
+points: 25
+source: fwtx-dao
+skills:
+  - terminal-agent-workflows
+  - sql-verification
+lessons:
+  - slug: agent-loop
+    title: Follow one agent decision
+    kind: reading
+    file: lessons/agent-loop.md
+  - slug: safe-setup
+    title: Build a disposable workspace
+    kind: reading
+    file: lessons/safe-setup.md
+  - slug: project-instructions
+    title: Give the agent project instructions
+    kind: reading
+    file: lessons/project-instructions.md
+  - slug: prompt-and-observe
+    title: Prompt with a measurable outcome
+    kind: reading
+    file: lessons/prompt-and-observe.md
+  - slug: local-sql
+    title: Check the report against local data
+    kind: reading
+    file: lessons/local-sql.md
+  - slug: mcp-tools
+    title: Inspect an MCP tool call
+    kind: reading
+    file: lessons/mcp-tools.md
+  - slug: reviewed-change
+    title: Submit a reviewed repository change
+    kind: lab
+    file: lessons/reviewed-change.md
+    reviewRequired: true
+  - slug: quiz
+    title: Check your judgment
+    kind: quiz
+    file: lessons/quiz.md
+    quizFile: quiz.yaml
