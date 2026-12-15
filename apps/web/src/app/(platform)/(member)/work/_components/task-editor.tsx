@@ -51,11 +51,11 @@ export function TaskEditor({
           ),
         ],
         dueAt: dueDate ? new Date(dueDate + "T23:59:59Z").toISOString() : null,
-        requiredCourseId: val("course") || null,
+        ...(form.has("course") && { requiredCourseId: val("course") || null }),
         agentEligible: form.has("agentEligible"),
       };
       if (steward) {
-        input.ownerMemberId = val("owner");
+        if (form.has("owner")) input.ownerMemberId = val("owner");
         input.rewardPoints = Number(val("reward"));
         input.skillSlugs = val("skills")
           .split(",")
@@ -113,7 +113,10 @@ export function TaskEditor({
             <select
               className={control + " block w-full"}
               name="owner"
-              disabled={!steward}
+              disabled={
+                !steward ||
+                (!!task && !["ready", "backlog"].includes(task.status))
+              }
               defaultValue={task?.ownerMemberId ?? data.memberId}
             >
               {data.members.map((m) => (
@@ -138,6 +141,7 @@ export function TaskEditor({
         <label className="block">
           Description
           <textarea
+            aria-label="Description"
             name="description"
             rows={3}
             maxLength={20000}
@@ -148,6 +152,7 @@ export function TaskEditor({
         <label className="block">
           Acceptance criteria
           <textarea
+            aria-label="Acceptance criteria"
             name="acceptanceCriteria"
             rows={2}
             maxLength={12000}
@@ -192,6 +197,10 @@ export function TaskEditor({
             Required course
             <select
               name="course"
+              disabled={
+                !!task &&
+                (!steward || !["backlog", "ready"].includes(task.status))
+              }
               defaultValue={task?.requiredCourseId ?? ""}
               className={control + " block w-full"}
             >

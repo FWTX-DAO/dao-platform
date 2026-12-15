@@ -162,7 +162,7 @@ export default function PassportPage() {
         {passportStamps.filter((s) => s.eventType !== "course").length === 0 ? (
           <EmptyState
             icon={<Award />}
-            title="No stamps yet"
+            title="No event stamps yet"
             description="Attend DAO events and meetings to earn stamps and contribution points."
             className="py-8 bg-white rounded-lg border border-gray-200"
           />

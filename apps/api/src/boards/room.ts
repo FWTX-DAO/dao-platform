@@ -19,10 +19,6 @@ export class BoardRoom {
   ) {}
   async fetch(req: Request) {
     const url = new URL(req.url);
-    if (url.pathname === "/wake") {
-      await this.schedule(1);
-      return new Response(null, { status: 204 });
-    }
     if (req.headers.get("upgrade")?.toLowerCase() !== "websocket")
       return new Response(null, { status: 426 });
     const board = req.headers.get("x-room-board"),
