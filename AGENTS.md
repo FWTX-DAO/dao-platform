@@ -1,242 +1,39 @@
-# AGENTS.md
+# Repository guidance
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+Use Bun 1.4.4 for installs, scripts and tests. Commit `bun.lock` with manifest and patch changes. Netlify builds with Node.js 24.22.1. See the [workspace setup](README.md) and [release playbook](docs/PLATFORM_RELEASE.md).
 
-## Project Overview
+## Application boundaries
 
-Next.js 16 (App Router) DAO platform for Fort Worth civic innovation. Features multi-provider auth (Privy), PostgreSQL (PlanetScale via pg), Pinata for IPFS file storage, and forum/project management.
+- Build the UI and typed clients in `apps/web`. Server components read `getAuthUser()` or `getPlatformClient()` from `apps/web/src/app/_lib`. Existing actions in `_actions` are compatibility adapters to the API.
+- Put new domain procedures in `apps/api`, validate inputs with Zod and register them in the oRPC router. Provide domain and permission checks at the procedure or service. Add REST metadata for the OpenAPI contract when needed.
+- Put business rules in `packages/core`, schema and transactions in `packages/db`, shared transport types in `packages/contract` or `packages/shared`. Use established aliases such as `@core/database`, `@services/forum` and `@utils/id-generator` inside the appropriate server packages. Keep DB connectors and provider secrets on their owning runtime.
+- Process queued work using the scheduled Worker and PostgreSQL outbox. Insert a job in the originating transaction and use a stable source key. Acquire a lease before processing and fence completion by its token. See the [jobs implementation](apps/jobs/README.md).
+- Talent owns its public intake form and profile schema. Its database role inserts accepted questionnaire and follow-up rows together. Member review and linking use the authenticated API.
 
-## Development Commands
+## Identity and data
 
-**Always use Bun 1.4.4 (not npm/node).** `bun dev` works as shorthand for `bun run dev`. Keep `bun.lock` committed. Netlify's Node.js tooling uses the patched Node.js 24.22.1 baseline.
+- Verify Privy tokens on the Worker. Treat the provider DID, database user ID and member ID as distinct. Derive ownership and effective access from the verified caller. Check suspension, tier and scope on protected operations.
+- Use `getAuthUser()` and explicit redirects in web layouts. Existing adapters preserve auth redirects, cache revalidation and the `ActionResult<T>` mutation shape through `runPlatformAction` and `runPlatformMutation`. Keep Next.js calls at the web boundary.
+- Require admin access for administrative operations. Learning review staff may access their assigned review scope. Keep published/retired course management, exports and audited credential reversal admin-only.
+- Generate new record IDs with `generateId()`. Call services through the request-scoped database so concurrent requests release their own connections. Await all database effects before returning.
+- Use the shared points writer with a durable source key in the transaction that commits the event. Independent retries must produce one award. Maintain ledger drift at zero.
+- Preserve the named web action exports and original HTTP contracts when migrating existing behavior. Test SSR, valid/invalid authentication, binary, CSV and signature behavior as appropriate. [Parity checks](docs/PLATFORM_PARITY.md)
 
-```bash
-bun install          # Install deps
-bun dev              # Dev server at localhost:3000
-bun run build        # Production build
-bun run lint         # ESLint + Prettier check + TypeScript check
-bun run format       # Prettier format
+## React Query
 
-# Database (Drizzle + PostgreSQL)
-bun run db:generate  # Generate migrations from schema changes
-bun run db:push      # Push schema directly to database
-bun run db:studio    # Drizzle Studio GUI
-bun run db:seed      # Seed sample data (tsx src/db/seed.ts)
-bun run db:seed-rbac # Seed RBAC tiers, roles, permissions
+Use `useAuthReady()` in authenticated `useQuery` hooks. Combine it with local readiness conditions such as `enabled: authReady && !!projectId`. Mutations triggered by a member can run after the initiating interaction. Invalidate the affected query keys on success and roll back optimistic updates on failure.
+
+## Development and release checks
+
+```sh
+bun install --frozen-lockfile
+bun run lint
+bun test
+bun run build
+bun run --cwd apps/api dry-run
+bun run --cwd apps/jobs dry-run
 ```
 
-## Environment Variables
+Use the dedicated disposable `DAO_TEST_DATABASE_URL` for the integration suites. Keep a private operator file for migration planning. The production plan checks the actual baseline and emits an artifact digest and target fingerprint. While the migration journal is unreconciled, production schema changes must use the feature runner and its reviewed values. Schema generation, Studio and local seeding are available through the root package scripts.
 
-Required in `.env.local`:
-
-- `NEXT_PUBLIC_PRIVY_APP_ID` / `PRIVY_APP_SECRET` - Privy auth
-- `DATABASE_URL` - PostgreSQL connection string (PlanetScale)
-- `PINATA_JWT` / `PINATA_GATEWAY` / `PINATA_GATEWAY_KEY` - IPFS file storage
-
-## Architecture
-
-Service/repository pattern colocated with App Router:
-
-```
-src/
-├── app/
-│   ├── _lib/          # Auth helpers (auth.ts), action utilities (action-utils.ts)
-│   ├── _actions/      # Server actions (bounties, forum, projects, etc.)
-│   ├── _services/     # Service/repository modules (each has: services/, types/, index.ts)
-│   │   ├── activities/    # ActivitiesService + ActivitiesRepository
-│   │   ├── forum/         # ForumService + ForumRepository
-│   │   ├── members/       # MembersService + MembersRepository
-│   │   ├── rbac/          # RbacService + RbacRepository
-│   │   └── subscriptions/ # SubscriptionsService + SubscriptionsRepository
-│   ├── _providers/    # PrivyProvider, QueryClientProvider
-│   ├── (platform)/    # Authenticated platform pages (layout guards auth + onboarding)
-│   └── (auth)/        # Auth pages (onboarding — layout guards auth + redirect if onboarded)
-├── core/              # Infrastructure
-│   ├── database/      # Schema, client, queries
-│   ├── middleware/     # compose, withAuth, errorHandler, withValidation
-│   ├── errors/        # AppError, NotFoundError, ValidationError, UnauthorizedError, ForbiddenError
-│   └── utils/         # apiResponse helpers
-└── shared/
-    ├── components/    # UI components (AppLayout, ui/)
-    ├── hooks/         # React Query hooks + useAuthReady
-    ├── types/         # Global TypeScript types
-    ├── utils/         # id-generator, cn, query-client, etc.
-    └── constants/     # API_ROUTES, queryKeys, VALIDATION_LIMITS
-```
-
-## Path Aliases
-
-```typescript
-import { db } from '@core/database';
-import { compose, withAuth } from '@core/middleware';
-import { apiResponse } from '@core/utils';
-import { NotFoundError } from '@core/errors';
-import { forumService } from '@services/forum';
-import { generateId } from '@utils/id-generator';
-import { Button } from '@components/ui/button';
-import type { User } from '@shared/types';
-```
-
-## Server Action Patterns (App Router)
-
-All data fetching and mutations use server actions in `src/app/_actions/`.
-
-### Authentication (`src/app/_lib/auth.ts`)
-
-```typescript
-import { getAuthUser, requireAuth, requireAdmin, isUserAdmin } from '@/app/_lib/auth';
-
-// getAuthUser()    — returns { claims, user } or null (never throws)
-// requireAuth()    — redirects to '/' if not authenticated
-// isUserAdmin(id)  — returns boolean, checks admin/council_member/screener roles
-// requireAdmin()   — redirects to '/' if not admin, returns { ...auth, isAdmin: true }
-// checkAdmin()     — soft check, returns { ...auth, isAdmin: boolean } (no redirect)
-```
-
-**Rules:**
-- Server components/layouts: use `getAuthUser()` + manual redirect
-- Server actions: use `requireAuth()` (auto-redirects on auth failure, never 500s)
-- Admin-only hard gates: use `requireAdmin()` (auto-redirects non-admins)
-- Admin soft checks: use `checkAdmin()`, check `isAdmin` before proceeding
-
-### ActionResult Pattern (`src/app/_lib/action-utils.ts`)
-
-**Queries** return data directly — auth failure triggers redirect, not a thrown error.
-
-**Mutations** return `ActionResult<T>` — never throw raw `Error()`:
-
-```typescript
-import { type ActionResult, actionSuccess, actionError } from '@/app/_lib/action-utils';
-
-export async function createBounty(data: Record<string, any>): Promise<ActionResult<{ id: string }>> {
-  try {
-    const { user } = await requireAuth();
-    // ... business logic ...
-    return actionSuccess({ id });
-  } catch (err) {
-    return actionError(err);
-  }
-}
-```
-
-**Consumer pattern:**
-```typescript
-const result = await createBounty(data);
-if (!result.success) {
-  setError(result.error);
-  return;
-}
-// result.data.id is available
-```
-
-### Admin RBAC
-
-Admin routes are guarded at two levels:
-1. **Layout level** (`(platform)/admin/layout.tsx`): server-side redirect for non-admins
-2. **Action level**: each admin action checks access before proceeding
-
-For hard gates (redirect non-admins):
-```typescript
-export async function deleteUser(id: string) {
-  await requireAdmin(); // redirects if not admin — no further check needed
-  return membersService.deleteUser(id);
-}
-```
-
-For soft checks (return empty/filtered data):
-```typescript
-export async function getRoles() {
-  const { isAdmin } = await checkAdmin();
-  if (!isAdmin) return [];
-  return rbacService.getAllRoles();
-}
-```
-
-## React Query Hooks
-
-All hooks in `src/shared/hooks/` follow these conventions:
-
-### Auth Guard with `useAuthReady`
-
-Every `useQuery` hook MUST use the `useAuthReady()` guard to prevent queries from firing before Privy initializes:
-
-```typescript
-import { useAuthReady } from './useAuthReady';
-
-export const useProjects = () => {
-  const authReady = useAuthReady();
-  return useQuery({
-    queryKey: ["projects"],
-    queryFn: () => getProjectsAction(),
-    enabled: authReady,    // <-- REQUIRED for all authenticated queries
-    staleTime: 1000 * 60,
-  });
-};
-```
-
-When combining with other `enabled` conditions:
-```typescript
-enabled: authReady && !!projectId,
-```
-
-### Mutation Hooks
-
-Mutations don't need `useAuthReady` (they're user-initiated). Use optimistic updates with rollback:
-
-```typescript
-export const useCreateProject = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: ProjectInput) => createProjectAction(data),
-    onMutate: async (newData) => { /* optimistic update */ },
-    onError: (_err, _data, context) => { /* rollback */ },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["projects"] }); },
-  });
-};
-```
-
-## Key Patterns
-
-**ID Generation**: Always use `generateId()` from `@utils/id-generator` for new records (UUIDv7)
-
-**Error Classes**: Use from `@core/errors` (for services/repositories, NOT server actions):
-
-- `NotFoundError('Post')` → 404
-- `ValidationError('Invalid input')` → 400
-- `UnauthorizedError()` → 401
-- `ForbiddenError()` → 403
-
-**Service/Repository**: Business logic in services, data access in repositories. See `src/app/_services/forum/` as reference.
-
-**Authentication**:
-
-- Client: `usePrivy()` hook, PrivyProvider in `_providers/privy-provider.tsx`
-- Server: `requireAuth()` in server actions, `getAuthUser()` in layouts
-- Embedded wallets created automatically on login
-- User identity: `usePrivy().user.id` is the Privy DID, `requireAuth().user.id` is the DB UUID — never compare these directly
-
-**File Storage**: Pinata helpers in `@utils/api-helpers` for IPFS upload/download:
-
-```typescript
-import { pinataHelpers } from '@utils/api-helpers';
-await pinataHelpers.uploadFile(file, { name: 'doc.pdf', network: 'private' });
-```
-
-## Database
-
-PostgreSQL via `pg` + `drizzle-orm/node-postgres`. Schema in `src/core/database/schema.ts` (pgTable). Key tables: `users`, `members`, `forum_posts`, `projects`, `meeting_notes`, `forum_votes`, `documents`, `innovation_bounties`, `roles`, `permissions`, `member_roles`, `member_activities`
-
-## API Route Patterns (Legacy Pages Router)
-
-Some API routes still use the Pages Router middleware pattern:
-
-```typescript
-import { compose, errorHandler, withAuth, type AuthenticatedRequest } from '@core/middleware';
-export default compose(errorHandler, withAuth)(handler);
-```
-
-Prefer server actions for new code.
-
-## Legacy Compatibility
-
-Old imports (`lib/`, `src/db/`, `components/`, `hooks/`) still work. Prefer new path aliases for new code.
+Run the integrated release from the requested `main` commit. Record the reviewed Git SHA, database target and deployed versions separately. The runbook covers locking the published Netlify deploy, staged provider changes and restoring the previous release. [Release playbook](docs/PLATFORM_RELEASE.md)

@@ -114,6 +114,8 @@ tmp/
 .wrangler-config-*.json
 .dev.vars
 .dev.vars.*
+!apps/api/.dev.vars.example
+!apps/jobs/.dev.vars.example
 
 # Built from pinned, validated course sources during jobs Worker packaging.
 apps/jobs/generated/catalog.json

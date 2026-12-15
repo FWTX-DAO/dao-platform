@@ -1,173 +1,54 @@
-# FWTX DAO Platform
+# Fort Worth DAO platform
 
-A Next.js application powering the Fort Worth Civic Innovation DAO platform. Enables community-driven governance, project proposals, bounty programs, and collaborative decision-making for civic innovation initiatives.
+Fort Worth Civic Innovation DAO members coordinate projects, forums and bounties, earn skills through courses and track work on shared boards. The member site runs on Netlify. Cloudflare hosts the Hono API, live board rooms, scheduled jobs and the public Talent intake. PostgreSQL stores the authoritative member, learning, task and points records.
 
-## Features
+## Local development
 
-- **Multi-Provider Authentication** - Email, wallet, Google, Twitter, and Discord via Privy Auth with embedded wallets
-- **Community Forums** - Category-based discussions with voting, nested replies, and pinned/locked threads
-- **Innovation Lab** - Submit and track civic innovation project proposals linked to GitHub repositories
-- **Innovation Bounties** - Organizations post civic challenges; members submit proposals with screening workflow
-- **Passport Stamps** - Event attendance tracking and contribution point system
-- **Meeting Notes** - Searchable documentation of DAO meetings with automatic categorization
-- **Document Management** - IPFS-backed file storage via Pinata with audit trail and sharing
-- **Membership Tiers** - Free/Pro/Annual plans with Stripe billing integration
-- **RBAC** - Role-based access control with granular permissions (admin, council member, screener)
-- **Member Profiles** - Track contributions, voting power, badges, and onboarding status
+Use Bun 1.4.4. The supported Netlify build toolchain uses Node.js 24.22.1. Run these commands from the repository root.
 
-## Tech Stack
-
-- **Framework**: [Next.js 16](https://nextjs.org/) with App Router
-- **Language**: TypeScript 7 (with Microsoft's TypeScript 6 API compatibility package for ESLint)
-- **Runtime**: [Bun 1.4.4](https://bun.com/blog/bun-v1.4.4)
-- **Authentication**: [Privy Auth](https://www.privy.io/)
-- **Database**: PostgreSQL ([PlanetScale](https://planetscale.com/)) with [Drizzle ORM](https://orm.drizzle.team/)
-- **Payments**: [Stripe](https://stripe.com/) subscriptions and checkout
-- **File Storage**: [Pinata](https://pinata.cloud/) (IPFS)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) with [Radix UI](https://www.radix-ui.com/) and [Headless UI](https://headlessui.com/)
-- **State Management**: [TanStack React Query](https://tanstack.com/query)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-
-## Prerequisites
-
-- [Bun 1.4.4](https://bun.com/blog/bun-v1.4.4) (required for package management and application commands)
-- Node.js 24.22.1 for Netlify build tooling; deployed functions use Netlify's managed Node.js 24 runtime
-- A Privy account for authentication
-- A PostgreSQL database (PlanetScale)
-
-## Setup
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/your-org/fwtx-dao-platform.git
-cd fwtx-dao-platform
-```
-
-2. **Install dependencies**
-```bash
+```sh
 bun install --frozen-lockfile
+cp .env.example apps/web/.env.local
+cp apps/api/.dev.vars.example apps/api/.dev.vars
 ```
 
-3. **Set up environment variables**
+Configure the same development Privy app ID on the web and API. Fill the Worker bindings for the features you are testing. Point the local Hyperdrive simulator at your disposable database using `DAO_TEST_DATABASE_URL`. Run the Worker in one terminal and Next.js in another.
 
-Create a `.env.local` file in the root directory:
-
-```env
-# Privy Authentication (Required)
-NEXT_PUBLIC_PRIVY_APP_ID=<your-privy-app-id>
-PRIVY_APP_SECRET=<your-privy-app-secret>
-
-# Database (Required)
-DATABASE_URL=<your-postgresql-connection-string>
-
-# Pinata IPFS Storage (Required)
-PINATA_JWT=<your-pinata-jwt>
-PINATA_GATEWAY=<your-pinata-gateway>
-PINATA_GATEWAY_KEY=<your-pinata-gateway-key>
-
-# Stripe Payments (Required for subscriptions)
-STRIPE_SECRET_KEY=<your-stripe-secret-key>
-STRIPE_WEBHOOK_SECRET=<your-stripe-webhook-secret>
-```
-
-4. **Set up the database**
-```bash
-# Push schema directly to database
-bun run db:push
-
-# Seed RBAC tiers, roles, and permissions
-bun run db:seed-rbac
-```
-
-5. **Start the development server**
-```bash
+```sh
+bun run --cwd apps/api dev
 bun dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) to see your app.
+The local Worker serves port 8787 and the web serves port 3000. One repository lockfile covers all Bun workspaces. The x402 and Coinbase CDP patches under `patches/` preserve compatibility with Zod 4. The TypeScript compiler and ESLint use the pinned TypeScript 7 and TypeScript 6 API packages.
 
-## Development Commands
+## Workspace
 
-```bash
-bun dev              # Start development server
-bun run build        # Build for production
-bun run start        # Start production server
-bun run lint         # ESLint + Prettier check + TypeScript check
-bun run format       # Format code with Prettier
-bun run audit        # Check all locked dependencies for known advisories
-bun test             # Authentication, signing, and dependency compatibility regressions
+| Location | Responsibility |
+| --- | --- |
+| `apps/web` | App Router pages, forms, React Query hooks and typed browser/SSR clients |
+| `apps/api` | oRPC + Zod contracts over Hono, REST/OpenAPI, provider integrations and Durable Object board rooms |
+| `apps/jobs` | Scheduled PostgreSQL outbox processing, recovery, ledger checks and retention |
+| `apps/talent` | Public Talent questionnaire with Turnstile and insert-only intake |
+| `packages/contract`, `packages/shared` | Typed API schemas, fixtures, shared DTOs and utilities |
+| `packages/core`, `packages/db` | Domain services, Drizzle schemas, transactions, migrations and PostgreSQL role grants |
+| `packages/content`, `learn` | Course manifests, source verification and course sync |
+
+Privy verifies the member's DID. The Worker resolves the platform user ID, member ID, active status and permissions before authorizing a request. A web action calls the same typed API used by the browser. Streaming uploads, signed Stripe bodies, wallet routes and CSV exports retain their original URLs. [Platform parity inventory](docs/PLATFORM_PARITY.md)
+
+## Verification and operations
+
+```sh
+bun run lint
+bun test
+bun run build
+bun run --cwd apps/api dry-run
+bun run --cwd apps/jobs dry-run
+bun run --cwd apps/talent check
+bun audit
 ```
 
-### Dependency updates
+Run the database integration suite with `DAO_TEST_DATABASE_URL` pointing to the dedicated local `dao_referral_test` database on port 55433. It truncates fixture tables and the migration tests create temporary databases. Without the variable, Bun skips the database suites.
 
-Use `bun update --latest` for major upgrades, then run `bun test`, `bun run lint`, `bun run build`, and `bun audit`. Commit `package.json`, `bun.lock`, and any files in `patches/` together. Bun 1.4.4 is pinned in the package metadata, `.bun-version`, and Netlify configuration.
+Content sync previews changes by default. Use `bun run learn:sync --only ai-agents-terminal` to preview C1. `bun run seed:work` creates the initial boards and curriculum tasks for the active member identified by `BOARD_STEWARD_EMAIL`. [Course authoring and sync](packages/content/README.md)
 
-The compiler follows [Microsoft's TypeScript 7 compatibility setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0): `@typescript/native` provides TypeScript 7's `tsc`, while `typescript` aliases `@typescript/typescript6` for tools that require the compiler API.
-
-The security overrides keep esbuild, query-string, UUID, WebSocket, and Zod on patched releases even when SDKs pin older versions. The x402 and Coinbase CDP Bun patches migrate their single-argument record schemas to Zod 4's explicit string-key form. Keep these patches until their upstream SDKs support Zod 4; the regression suite checks both schemas and the constrained-array denial-of-service fix.
-
-Server authentication uses `@privy-io/node`, including snake-case claims and linked accounts and per-request signing authorization. Stripe SDK 23 uses API version `2026-09-30.endive`; changing a deployed Stripe webhook endpoint's API version is a separate provider operation.
-
-### Database Commands
-
-```bash
-bun run db:generate  # Generate migrations from schema changes
-bun run db:push      # Push schema directly to database
-bun run db:studio    # Open Drizzle Studio GUI
-bun run db:seed      # Seed sample data
-bun run db:seed-rbac # Seed RBAC tiers, roles, permissions
-```
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── _lib/              # Auth helpers (auth.ts), action utilities
-│   ├── _actions/          # Server actions (bounties, forum, projects, etc.)
-│   ├── _services/         # Service/repository modules
-│   │   ├── activities/    # Activity tracking
-│   │   ├── forum/         # Forum posts and votes
-│   │   ├── members/       # Member profiles and onboarding
-│   │   ├── rbac/          # Roles and permissions
-│   │   └── subscriptions/ # Stripe subscription management
-│   ├── _providers/        # PrivyProvider, QueryClientProvider
-│   ├── (platform)/        # Authenticated pages (dashboard, forums, bounties, etc.)
-│   ├── (auth)/            # Auth pages (onboarding)
-│   └── api/               # API routes (Stripe webhooks, checkout)
-├── core/
-│   ├── database/          # Schema, client, seed scripts
-│   ├── middleware/         # compose, withAuth, errorHandler
-│   ├── errors/            # AppError, NotFoundError, ValidationError, etc.
-│   └── utils/             # apiResponse helpers
-└── shared/
-    ├── components/        # UI components (Sidebar, Passport, ActivityFeed, etc.)
-    ├── hooks/             # React Query hooks + useAuthReady
-    ├── types/             # Global TypeScript types
-    ├── utils/             # id-generator, cn, query-client
-    └── constants/         # Query keys, validation limits
-```
-
-## Database Schema (23 tables)
-
-| Group | Tables |
-|-------|--------|
-| **Core** | `users`, `members`, `forum_posts`, `forum_votes`, `projects`, `project_collaborators`, `project_updates`, `meeting_notes` |
-| **Documents** | `documents`, `document_audit_trail`, `document_shares` |
-| **Bounties** | `innovation_bounties`, `bounty_proposals`, `bounty_comments` |
-| **Membership** | `membership_tiers`, `subscriptions`, `payment_history` |
-| **RBAC** | `roles`, `permissions`, `role_permissions`, `member_roles` |
-| **Activity** | `member_activities` |
-| **Passport** | `passport_stamps` |
-
-## Contributing
-
-Please read our contributing guidelines before submitting pull requests.
-
-## License
-
-[MIT License](LICENSE)
-
----
-
-Built for Fort Worth civic innovation
+Production uses a reviewed target-bound feature migration, dedicated Hyperdrive roles, an outbox Worker and a pinned Netlify deploy. Follow the release playbook for preview, migration, Stripe overlap, publish and rollback. [Production release playbook](docs/PLATFORM_RELEASE.md)

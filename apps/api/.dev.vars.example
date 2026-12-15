@@ -1,0 +1,22 @@
+# Copy to apps/api/.dev.vars. Use a development Privy app and test providers.
+NEXT_PUBLIC_PRIVY_APP_ID=<development-privy-app-id>
+PRIVY_APP_SECRET=<development-privy-app-secret>
+BOARD_TICKET_SECRET=<independent-random-room-signing-key-at-least-32-characters>
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Member billing
+STRIPE_SECRET_KEY=<stripe-test-key>
+STRIPE_WEBHOOK_SECRET=<local-endpoint-signing-secret>
+# STRIPE_LEGACY_WEBHOOK_SECRET=<prior-endpoint-signing-secret-during-overlap>
+# STRIPE_PRICE_MONTHLY=<recurring-monthly-test-price>
+# STRIPE_PRICE_ANNUAL=<recurring-annual-test-price>
+
+# Private document upload and signed download
+PINATA_JWT=<development-pinata-jwt>
+PINATA_GATEWAY=<development-gateway-domain>
+# PINATA_GATEWAY_KEY=<gateway-access-key>
+
+# Feature-specific secrets
+# SESSION_SIGNER_SECRET=<privy-authorization-private-key>
+# MEMBER_EMAIL_EXPORT_TOKEN=<newsletter-operations-token>
+# API_KEY_PEPPER=<agent-key-secret-shared-with-jobs>
