@@ -100,8 +100,16 @@ export function OnboardingForm({
       setErrors((previous) => ({ ...previous, email: "" }));
     },
     onError: (error) => {
-      if (error === "exited_link_flow") return;
-      if (error === "linked_to_another_user") {
+      // A closed pop-up needs no message, and Privy lets a mistyped code be
+      // entered again inside its pop-up.
+      if (error === "exited_link_flow" || error === "invalid_credentials")
+        return;
+      // The email belongs to another Privy account. Privy offers to move it
+      // here and delete that account; if they decline, offer to sign in there.
+      if (
+        error === "linked_to_another_user" ||
+        error === "account_transfer_required"
+      ) {
         setEmailTaken(true);
         setErrors((previous) => ({ ...previous, email: "" }));
         return;
@@ -560,7 +568,7 @@ export function OnboardingForm({
                           </p>
                         </>
                       )}
-                      {errors.email && !emailTaken && (
+                      {errors.email && !verifiedEmail && !emailTaken && (
                         <p className="mt-1 text-xs text-red-400">
                           {errors.email}
                         </p>
