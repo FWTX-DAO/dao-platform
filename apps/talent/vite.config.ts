@@ -34,8 +34,8 @@ export default defineConfig(async () => {
         configPath: "./wrangler.jsonc",
         // Set this at build time when provisioning a dedicated intake Hyperdrive.
         config: hyperdrive
-          ? {
-              hyperdrive: [{ binding: "HYPERDRIVE", id: hyperdrive }],
+          ? (config) => {
+              config.hyperdrive = [{ binding: "HYPERDRIVE", id: hyperdrive }];
             }
           : undefined,
       }),
