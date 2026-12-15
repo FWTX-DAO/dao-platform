@@ -506,11 +506,11 @@ describe.skipIf(!testUrl)(
         failed: false,
       });
 
-    test("the original and replacement webhook signatures fulfill one paid invoice across both deliveries", async () => {
+    test("a signed invoice redelivered twice records one payment, and other signing secrets are refused", async () => {
       const { default: api } = await import("../apps/api/src");
       const { subscriptionsService } = await import("@services/subscriptions");
       const secret = "whsec_current_fixture";
-      const oldSecret = "whsec_previous_fixture";
+      const retired = "whsec_retired_fixture";
       const env = {
         NEXT_PUBLIC_PRIVY_APP_ID: "c000000000000000000000000",
         PRIVY_APP_SECRET: "fixture-secret",
@@ -518,7 +518,6 @@ describe.skipIf(!testUrl)(
       };
       const originals = {
         STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-        STRIPE_LEGACY_WEBHOOK_SECRET: process.env.STRIPE_LEGACY_WEBHOOK_SECRET,
         STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
       };
       const member = await referredMember();
@@ -530,7 +529,6 @@ describe.skipIf(!testUrl)(
       ).mockReturnValue(reads.client);
       try {
         process.env.STRIPE_WEBHOOK_SECRET = secret;
-        process.env.STRIPE_LEGACY_WEBHOOK_SECRET = oldSecret;
         process.env.STRIPE_SECRET_KEY = "sk_test_fixture";
         const payload = JSON.stringify({
           id: "evt_paid",
@@ -558,12 +556,14 @@ describe.skipIf(!testUrl)(
         expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
           0,
         );
-        for (const endpointSecret of [oldSecret, secret]) {
-          const signature = await stripe.webhooks.generateTestHeaderStringAsync(
-            { payload, secret: endpointSecret },
-          );
-          expect((await deliver(signature)).status).toBe(200);
-        }
+        const sign = (endpointSecret: string) =>
+          stripe.webhooks.generateTestHeaderStringAsync({
+            payload,
+            secret: endpointSecret,
+          });
+        expect((await deliver(await sign(retired))).status).toBe(400);
+        for (let attempt = 0; attempt < 2; attempt++)
+          expect((await deliver(await sign(secret))).status).toBe(200);
         expect(await store.db.select().from(store.paymentHistory)).toHaveLength(
           1,
         );

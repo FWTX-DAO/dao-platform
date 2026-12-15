@@ -2,12 +2,6 @@ import type Stripe from "stripe";
 import { getStripe, subscriptionsService } from "@services/subscriptions";
 
 export async function POST(request: Request) {
-  // Stripe grants each registered endpoint its own signing secret during cutover.
-  const secrets = [
-    process.env.STRIPE_WEBHOOK_SECRET,
-    process.env.STRIPE_LEGACY_WEBHOOK_SECRET,
-  ].filter((secret): secret is string => !!secret);
-
   const sig = request.headers.get("stripe-signature");
   if (!sig) {
     return Response.json(
@@ -16,22 +10,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const stripe = getStripe();
-  const rawBody = await request.text();
-  let event: Stripe.Event | undefined;
-  for (const secret of secrets) {
-    try {
-      event = await stripe.webhooks.constructEventAsync(rawBody, sig, secret);
-      break;
-    } catch {
-      // An event can be delivered by either registered endpoint during rollout.
-    }
-  }
-  if (!event)
+  let event: Stripe.Event;
+  try {
+    event = await getStripe().webhooks.constructEventAsync(
+      await request.text(),
+      sig,
+      process.env.STRIPE_WEBHOOK_SECRET!,
+    );
+  } catch {
     return Response.json(
       { error: "Webhook signature verification failed" },
       { status: 400 },
     );
+  }
 
   try {
     await subscriptionsService.updateFromWebhook(event);

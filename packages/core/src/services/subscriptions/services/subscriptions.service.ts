@@ -4,17 +4,13 @@ import { db, members, membershipTiers, subscriptions } from "@core/database";
 import { getStripe, idOf } from "./stripe";
 import { OPEN_STATUSES, syncStripeCustomer } from "./stripe-sync";
 
-// Each of these carries the customer whose memberships may have changed.
+// The Stripe endpoint subscribes to exactly these. Each names the customer to re-sync;
+// invoice.paid also covers first payments, so checkout events are not needed.
 const SYNC_EVENTS = new Set<string>([
-  "checkout.session.completed",
-  "checkout.session.async_payment_succeeded",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
-  "customer.subscription.paused",
-  "customer.subscription.resumed",
   "invoice.paid",
-  "invoice.payment_succeeded",
   "invoice.payment_failed",
 ]);
 
