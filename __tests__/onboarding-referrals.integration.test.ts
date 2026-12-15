@@ -185,6 +185,43 @@ describe.skipIf(!testUrl)(
       });
     });
 
+    test("duplicate point awards and reversals keep balance, activity and voting power consistent", async () => {
+      const { awardPoints, reversePoints } =
+        await import("../packages/db/src/points");
+      const { verifyPoints } = await import("../packages/db/src/verify-points");
+      const { memberId } = await referredMember();
+      const award = {
+        memberId,
+        kind: "task_done",
+        points: 25,
+        sourceKey: "test:task:done",
+      };
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          store.db.transaction((tx) => awardPoints(tx, award)),
+        ),
+      );
+      expect(results.filter((r) => r.inserted)).toHaveLength(1);
+      expect(await points(memberId)).toBe(25);
+      await expect(
+        store.db.transaction((tx) => awardPoints(tx, { ...award, points: 30 })),
+      ).rejects.toThrow("different award");
+      await Promise.all(
+        Array.from({ length: 2 }, () =>
+          store.db.transaction((tx) =>
+            reversePoints(tx, award.sourceKey, "Test decision", memberId),
+          ),
+        ),
+      );
+      expect(await points(memberId)).toBe(0);
+      const [member] = await store.db
+        .select()
+        .from(store.members)
+        .where(eq(store.members.id, memberId));
+      expect(member?.votingPower).toBe(1);
+      expect((await verifyPoints()).drift).toBe(0);
+    });
+
     test("concurrent identity creation produces one user and one stable code, without a default username", async () => {
       const did = `did:privy:concurrent-${generateId()}`;
       const results = await Promise.all(

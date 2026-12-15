@@ -1,3 +1,4 @@
+import { awardPoints } from "./points";
 import { db } from "./index";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
@@ -83,23 +84,33 @@ export const memberOperations = {
       .then((r) => r[0]);
   },
 
-  async updateMembership(userId: string, updates: Partial<NewMember>) {
+  async updateMembership(
+    userId: string,
+    updates: Omit<Partial<NewMember>, "contributionPoints">,
+  ) {
+    if ("contributionPoints" in updates)
+      throw new ValidationError("Point adjustments require a ledger source");
     await db
       .update(members)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(members.userId, userId));
   },
 
-  async addContributionPoints(userId: string, points: number) {
+  async addContributionPoints(
+    userId: string,
+    points: number,
+    sourceKey: string,
+  ) {
     const member = await this.getMembershipStatus(userId);
     if (member) {
-      await db
-        .update(members)
-        .set({
-          contributionPoints: member.contributionPoints + points,
-          updatedAt: new Date(),
-        })
-        .where(eq(members.userId, userId));
+      await db.transaction((tx) =>
+        awardPoints(tx, {
+          memberId: member.id,
+          sourceKey,
+          kind: "member_adjustment",
+          points,
+        }),
+      );
     }
   },
 };

@@ -1,6 +1,5 @@
 import { db } from "@core/database";
-import { members } from "@core/database/schema";
-import { eq, sql } from "drizzle-orm";
+import { awardPoints } from "@core/database/points";
 import { StampsRepository } from "./stamps.repository";
 import { ValidationError } from "@core/errors";
 import type { IssueStampsInput, IssueStampsResult } from "../types";
@@ -21,20 +20,26 @@ export class StampsService {
     issuedBy: string;
     pointsAwarded: number;
   }) {
-    const stamp = await this.repository.create(data);
-
-    // Award contribution points
-    if (data.pointsAwarded > 0) {
-      await db
-        .update(members)
-        .set({
-          contributionPoints: sql`${members.contributionPoints} + ${data.pointsAwarded}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(members.id, data.memberId));
-    }
-
-    return stamp;
+    const sourceKey = JSON.stringify([
+      "stamp",
+      data.memberId,
+      data.eventType,
+      data.eventName.trim(),
+      data.eventDate?.toISOString().slice(0, 10),
+    ]);
+    return db.transaction(async (tx) => {
+      const result = await this.repository.create(tx, { ...data, sourceKey });
+      if (result.inserted && data.pointsAwarded)
+        await awardPoints(tx, {
+          sourceKey,
+          memberId: data.memberId,
+          kind: "stamp_issued",
+          points: data.pointsAwarded,
+          resourceType: "stamp",
+          resourceId: result.stamp.id,
+        });
+      return result;
+    });
   }
 
   async issueStampsByEmail(
@@ -61,7 +66,7 @@ export class StampsService {
     const eventDate = input.eventDate ? new Date(input.eventDate) : null;
 
     for (const member of matchedMembers) {
-      await this.issueStamp({
+      const result = await this.issueStamp({
         memberId: member.id,
         eventName: input.eventName,
         eventDate,
@@ -70,7 +75,7 @@ export class StampsService {
         issuedBy: issuedByUserId,
         pointsAwarded: input.pointsAwarded ?? 5,
       });
-      issued++;
+      if (result.inserted) issued++;
     }
 
     return { issued, notFound };

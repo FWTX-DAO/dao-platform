@@ -1,4 +1,6 @@
 "use server";
+import { awardPoints } from "@core/database/points";
+import { ACTIVITY_POINTS } from "@shared/constants";
 
 import { requireMemberArea, isUserAdmin } from "@/app/_lib/auth";
 import {
@@ -163,10 +165,12 @@ export async function createProject(data: {
       role: "creator",
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "project_created", "project", id)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "project_created",
+      "project",
+      id,
+    );
 
     revalidatePath("/innovation-lab");
     return actionSuccess({ id });
@@ -255,46 +259,28 @@ export async function joinProject(
   try {
     const { user } = await requireMemberArea();
 
-    // Check if already a collaborator
-    const existing = await db
-      .select({ userId: projectCollaborators.userId })
-      .from(projectCollaborators)
-      .where(
-        and(
-          eq(projectCollaborators.projectId, id),
-          eq(projectCollaborators.userId, user.id),
-        ),
-      )
-      .limit(1);
-
-    if (existing[0]) return actionError(new Error("Already a collaborator"));
-
-    await db.insert(projectCollaborators).values({
-      projectId: id,
-      userId: user.id,
-      role: "contributor",
-    });
-
-    // Award contribution points
-    const member = await db
-      .select({ id: members.id })
-      .from(members)
-      .where(eq(members.userId, user.id))
-      .limit(1);
-    if (member[0]) {
-      await db
-        .update(members)
-        .set({
-          contributionPoints: sql`${members.contributionPoints} + 10`,
-          updatedAt: new Date(),
-        })
+    await db.transaction(async (tx) => {
+      const [joined] = await tx
+        .insert(projectCollaborators)
+        .values({ projectId: id, userId: user.id, role: "contributor" })
+        .onConflictDoNothing()
+        .returning({ id: projectCollaborators.userId });
+      if (!joined) return;
+      const [member] = await tx
+        .select({ id: members.id })
+        .from(members)
         .where(eq(members.userId, user.id));
-    }
-
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "project_joined", "project", id)
-      .catch(() => {});
+      // Preserve both historical join bonuses, once per member and project.
+      if (member)
+        await awardPoints(tx, {
+          memberId: member.id,
+          sourceKey: `project:${id}:join:${member.id}`,
+          kind: "project_joined",
+          resourceType: "project",
+          resourceId: id,
+          points: 10 + ACTIVITY_POINTS.project_joined,
+        });
+    });
 
     revalidatePath(`/innovation-lab/${id}`);
     revalidatePath("/innovation-lab");

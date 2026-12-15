@@ -23,7 +23,10 @@
     "db:referral-migration": "bun packages/db/src/referral-migration.ts",
     "db:seed": "dotenv -e .env.local -- tsx packages/db/src/seed.ts",
     "db:seed-rbac": "dotenv -e .env.local -- tsx packages/db/src/seed-rbac.ts",
-    "privy:verify": "dotenv -e .env.production.local -- tsx packages/db/src/verify-privy-prod.ts"
+    "privy:verify": "dotenv -e .env.production.local -- tsx packages/db/src/verify-privy-prod.ts",
+    "db:feature-migration": "bun packages/db/src/referral-migration.ts",
+    "points:verify": "bun packages/db/src/verify-points.ts",
+    "learn:sync": "bun packages/content/src/sync.ts"
   },
   "devDependencies": {
     "@coinbase/cdp-sdk": "1.60.0",

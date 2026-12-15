@@ -1,4 +1,5 @@
 "use server";
+import { awardPoints } from "@core/database/points";
 
 import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
@@ -349,7 +350,7 @@ export async function checkInToRoundtable(): Promise<
 
       const now = new Date();
       const stampId = generateId();
-      const activityId = generateId();
+      const sourceKey = `check-in:${event.id}:${member.id}`;
       const metadata = {
         checkInSource: "public_check_in",
         eventId: event.id,
@@ -358,6 +359,7 @@ export async function checkInToRoundtable(): Promise<
 
       await tx.insert(passportStamps).values({
         id: stampId,
+        sourceKey,
         memberId: member.id,
         eventName: event.name,
         eventDate: new Date(event.startsAt),
@@ -369,36 +371,23 @@ export async function checkInToRoundtable(): Promise<
         createdAt: now,
       });
 
-      await tx.insert(memberActivities).values({
-        id: activityId,
+      const award = await awardPoints(tx, {
         memberId: member.id,
-        activityType: "event_attended",
+        sourceKey,
+        kind: "event_attended",
         resourceType: ROUNDTABLE_RESOURCE_TYPE,
         resourceId: event.id,
         metadata,
-        pointsAwarded: event.points,
-        createdAt: now,
+        points: event.points,
       });
-
-      const [updatedMember] = await tx
-        .update(members)
-        .set({
-          contributionPoints: sql`${members.contributionPoints} + ${event.points}`,
-          updatedAt: now,
-        })
-        .where(eq(members.id, member.id))
-        .returning({ contributionPoints: members.contributionPoints });
 
       return {
         event,
         alreadyCheckedIn: false,
         pointsAwarded: event.points,
-        totalPoints:
-          updatedMember?.contributionPoints ??
-          (lockedMember?.contributionPoints ?? member.contributionPoints) +
-            event.points,
+        totalPoints: award.balance,
         stampId,
-        activityId,
+        activityId: award.id,
       };
     });
 

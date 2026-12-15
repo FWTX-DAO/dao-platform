@@ -1,3 +1,4 @@
+import { awardPoints } from "@core/database/points";
 import Stripe from "stripe";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -8,7 +9,6 @@ import {
   paymentHistory,
   roles,
   memberRoles,
-  memberActivities,
 } from "@core/database";
 import { generateId } from "@utils/id-generator";
 import { referralsService } from "@services/referrals";
@@ -126,21 +126,14 @@ export async function processMembershipInvoice(
     if (!subscription) throw new Error("Subscription could not be recorded");
     if (!priorSubscription) {
       const bonus = ACTIVITY_POINTS.subscription_created;
-      await tx.insert(memberActivities).values({
-        id: generateId(),
+      await awardPoints(tx, {
         memberId: member.id,
-        activityType: "subscription_created",
+        sourceKey: `subscription:${stripeSubscriptionId}:created`,
+        kind: "subscription_created",
         resourceType: "subscription",
         resourceId: subscription.id,
-        pointsAwarded: bonus,
+        points: bonus,
       });
-      await tx
-        .update(members)
-        .set({
-          contributionPoints: sql`${members.contributionPoints} + ${bonus}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(members.id, member.id));
     }
     if (remote.status === "active") {
       await tx

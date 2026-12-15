@@ -1,35 +1,9 @@
 import { db } from "@core/database";
 import { memberActivities, members, users } from "@core/database/schema";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
-import { generateId } from "@shared/utils";
 import type { ActivityFilters } from "../types";
 
 export class ActivitiesRepository {
-  async create(data: {
-    memberId: string;
-    activityType: string;
-    resourceType?: string;
-    resourceId?: string;
-    metadata?: unknown;
-    pointsAwarded: number;
-  }) {
-    const id = generateId();
-    const now = new Date();
-
-    await db.insert(memberActivities).values({
-      id,
-      memberId: data.memberId,
-      activityType: data.activityType,
-      resourceType: data.resourceType ?? null,
-      resourceId: data.resourceId ?? null,
-      metadata: data.metadata ?? null,
-      pointsAwarded: data.pointsAwarded,
-      createdAt: now,
-    });
-
-    return { id, ...data, createdAt: now };
-  }
-
   async findByMember(memberId: string, filters?: ActivityFilters) {
     const conditions = [eq(memberActivities.memberId, memberId)];
 

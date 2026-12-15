@@ -274,10 +274,12 @@ export async function createDocument(data: {
       timestamp: now,
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "document_uploaded", "document", id)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "document_uploaded",
+      "document",
+      id,
+    );
 
     revalidatePath("/documents");
     return actionSuccess({ id });
@@ -425,10 +427,14 @@ export async function shareDocument(
       timestamp: now,
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "document_shared", "document", documentId)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "document_shared",
+      "document",
+      documentId,
+      undefined,
+      id,
+    );
 
     revalidatePath(`/documents/${documentId}`);
     return actionSuccess({ id });
@@ -514,15 +520,13 @@ export async function getDownloadUrl(
     });
 
     // Audit trail entry (non-blocking)
-    db.insert(documentAuditTrail)
-      .values({
-        id: generateId(),
-        documentId,
-        userId: user.id,
-        action: "downloaded",
-        timestamp: new Date(),
-      })
-      .catch(() => {});
+    db.insert(documentAuditTrail).values({
+      id: generateId(),
+      documentId,
+      userId: user.id,
+      action: "downloaded",
+      timestamp: new Date(),
+    });
 
     return actionSuccess({
       url: (downloadLink as any).url || String(downloadLink),

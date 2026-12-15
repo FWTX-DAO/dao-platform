@@ -423,10 +423,12 @@ export async function createBounty(
       updatedAt: now,
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "bounty_submitted", "bounty", id)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "bounty_submitted",
+      "bounty",
+      id,
+    );
 
     revalidatePath("/bounties");
     return actionSuccess({ id });
@@ -607,10 +609,14 @@ export async function submitProposal(
       })
       .where(eq(innovationBounties.id, bountyId));
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "bounty_proposal", "bounty", bountyId)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "bounty_proposal",
+      "bounty",
+      bountyId,
+      undefined,
+      id,
+    );
 
     revalidatePath(`/bounties/${bountyId}`);
     return actionSuccess({ id });
@@ -701,10 +707,14 @@ export async function addBountyComment(
       updatedAt: now,
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "comment_posted", "bounty", bountyId)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "comment_posted",
+      "bounty",
+      bountyId,
+      undefined,
+      id,
+    );
 
     revalidatePath(`/bounties/${bountyId}`);
     return actionSuccess({ id });

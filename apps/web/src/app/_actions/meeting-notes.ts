@@ -93,10 +93,12 @@ export async function createMeetingNote(data: {
       tags: data.tags || null,
     });
 
-    // Track activity (non-blocking)
-    activitiesService
-      .trackActivity(user.id, "meeting_created", "meeting", id)
-      .catch(() => {});
+    await activitiesService.trackActivity(
+      user.id,
+      "meeting_created",
+      "meeting",
+      id,
+    );
 
     revalidatePath("/meeting-notes");
     return actionSuccess({ id });

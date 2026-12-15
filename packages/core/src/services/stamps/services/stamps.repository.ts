@@ -1,34 +1,42 @@
-import { db } from "@core/database";
+import { db, type Transaction } from "@core/database";
 import { passportStamps, members } from "@core/database/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import { generateId } from "@shared/utils";
 
 export class StampsRepository {
-  async create(data: {
-    memberId: string;
-    eventName: string;
-    eventDate: Date | null;
-    eventType: string;
-    description?: string;
-    issuedBy: string;
-    pointsAwarded: number;
-    metadata?: unknown;
-  }) {
+  async create(
+    tx: Transaction,
+    data: {
+      sourceKey: string;
+      memberId: string;
+      eventName: string;
+      eventDate: Date | null;
+      eventType: string;
+      description?: string;
+      issuedBy: string;
+      pointsAwarded: number;
+      metadata?: unknown;
+    },
+  ) {
     const id = generateId();
 
-    await db.insert(passportStamps).values({
-      id,
-      memberId: data.memberId,
-      eventName: data.eventName,
-      eventDate: data.eventDate,
-      eventType: data.eventType,
-      description: data.description ?? null,
-      issuedBy: data.issuedBy,
-      pointsAwarded: data.pointsAwarded,
-      metadata: data.metadata ?? null,
-    });
-
-    return { id, ...data, createdAt: new Date() };
+    const [created] = await tx
+      .insert(passportStamps)
+      .values({ id, ...data })
+      .onConflictDoNothing({ target: passportStamps.sourceKey })
+      .returning();
+    if (created) return { stamp: created, inserted: true };
+    const [stamp] = await tx
+      .select()
+      .from(passportStamps)
+      .where(eq(passportStamps.sourceKey, data.sourceKey));
+    if (
+      !stamp ||
+      stamp.memberId !== data.memberId ||
+      stamp.pointsAwarded !== data.pointsAwarded
+    )
+      throw new Error("Stamp source already used");
+    return { stamp, inserted: false };
   }
 
   async findByMember(memberId: string, limit = 50) {

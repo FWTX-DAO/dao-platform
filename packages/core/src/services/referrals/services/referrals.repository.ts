@@ -1,3 +1,4 @@
+import { awardPoints } from "@core/database/points";
 import { desc, eq, sql } from "drizzle-orm";
 import {
   db,
@@ -5,7 +6,6 @@ import {
   referralCodes,
   referrals,
   referralRewards,
-  memberActivities,
   type Transaction,
 } from "@core/database";
 import { generateId } from "@utils/id-generator";
@@ -45,24 +45,17 @@ export class ReferralsRepository {
       .onConflictDoNothing()
       .returning({ id: referralRewards.id });
     if (!inserted) return;
-    await tx
-      .update(members)
-      .set({
-        contributionPoints: sql`${members.contributionPoints} + ${reward.points}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(members.id, referral.referrerMemberId));
-    await tx.insert(memberActivities).values({
-      id: generateId(),
+    await awardPoints(tx, {
       memberId: referral.referrerMemberId,
-      activityType:
+      sourceKey: `referral:${reward.sourceKey}`,
+      kind:
         reward.kind === "observer_signup"
           ? "referral_signup"
           : "referral_membership",
       resourceType: "referral",
       resourceId: referral.id,
-      pointsAwarded: reward.points,
       metadata: { rewardId: inserted.id },
+      points: reward.points,
     });
   }
 

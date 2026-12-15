@@ -45,9 +45,13 @@ export class MembersService {
     return this.repository.update(userId, data);
   }
 
-  async addContributionPoints(userId: string, points: number) {
+  async addContributionPoints(
+    userId: string,
+    points: number,
+    sourceKey: string,
+  ) {
     await this.getOrCreateMember(userId);
-    return this.repository.addContributionPoints(userId, points);
+    return this.repository.addContributionPoints(userId, points, sourceKey);
   }
 
   async getMemberStats() {

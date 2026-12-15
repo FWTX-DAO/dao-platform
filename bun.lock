@@ -99,6 +99,13 @@
     },
     "packages/content": {
       "name": "@dao/content",
+      "dependencies": {
+        "@dao/contract": "workspace:*",
+        "@dao/db": "workspace:*",
+        "@dao/shared": "workspace:*",
+        "pg": "^8.23.1",
+        "zod": "4.6.7",
+      },
     },
     "packages/contract": {
       "name": "@dao/contract",

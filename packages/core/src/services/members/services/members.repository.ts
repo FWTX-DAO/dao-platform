@@ -1,3 +1,4 @@
+import { awardPoints } from "@core/database/points";
 import { db } from "@core/database";
 import {
   members,
@@ -96,21 +97,25 @@ export class MembersRepository {
     return this.findByUserId(userId);
   }
 
-  async addContributionPoints(userId: string, points: number) {
+  async addContributionPoints(
+    userId: string,
+    points: number,
+    sourceKey: string,
+  ) {
     const member = await this.findByUserId(userId);
 
     if (!member) {
       return null;
     }
 
-    await db
-      .update(members)
-      .set({
-        contributionPoints: member.contributionPoints + points,
-        updatedAt: new Date(),
-      })
-      .where(eq(members.userId, userId));
-
+    await db.transaction((tx) =>
+      awardPoints(tx, {
+        sourceKey,
+        memberId: member.id,
+        kind: "member_adjustment",
+        points,
+      }),
+    );
     return this.findByUserId(userId);
   }
 
