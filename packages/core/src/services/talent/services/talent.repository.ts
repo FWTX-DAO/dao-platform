@@ -6,6 +6,7 @@ import {
   desc,
   eq,
   ilike,
+  getTableColumns,
   or,
   sql,
   type AnyColumn,
@@ -73,7 +74,12 @@ export class TalentRepository {
     const where = this.buildWhere(query);
     const [items, [totals]] = await Promise.all([
       db
-        .select()
+        .select({
+          ...getTableColumns(talentProfiles),
+          talentLinked: sql<boolean>`EXISTS (SELECT 1 FROM public.member_identities i WHERE i.provider='talent' AND i.subject=${talentProfiles.id}::text)`,
+          githubLinked: sql<boolean>`EXISTS (SELECT 1 FROM public.member_identities i JOIN public.member_identities g
+            ON g.member_id=i.member_id AND g.provider='github' WHERE i.provider='talent' AND i.subject=${talentProfiles.id}::text)`,
+        })
         .from(talentProfiles)
         .where(where)
         .orderBy(...this.buildOrderBy(query))

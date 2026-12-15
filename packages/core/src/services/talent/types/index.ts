@@ -1,6 +1,13 @@
-import type { TalentProfile, TalentStatus } from "@core/database/talent-schema";
+import type {
+  TalentProfile as TalentRecord,
+  TalentStatus,
+} from "@core/database/talent-schema";
 
-export type { TalentProfile, TalentStatus };
+export type { TalentStatus };
+export type TalentProfile = TalentRecord & {
+  talentLinked?: boolean;
+  githubLinked?: boolean;
+};
 
 export const TALENT_STATUS_FILTERS = [
   "all",

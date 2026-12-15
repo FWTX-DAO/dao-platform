@@ -116,3 +116,48 @@ for (const testCase of invalidFieldCases) {
     assert.deepEqual(await response.json(), { message: testCase.message, field: testCase.field });
   });
 }
+
+test("new, duplicate and archived submissions receive the same public response", {skip:!process.env.DAO_TEST_DATABASE_URL}, async () => {
+  const url=new URL(process.env.DAO_TEST_DATABASE_URL);
+  assert.ok(url.hostname==="127.0.0.1" && url.port==="55433" && ["/dao_referral_test","/dao_learn_test"].includes(url.pathname));
+  const {Client}=await import("pg");
+  const admin=new Client({connectionString:url.toString()});
+  await admin.connect();
+  const originalFetch=globalThis.fetch;
+  const previous={};
+  const fixture={DATABASE_URL:url.toString(),TURNSTILE_SECRET:"render-test",TURNSTILE_HOSTNAMES:"localhost"};
+  const email=crypto.randomUUID()+"@example.test";
+  try{
+    for(const [key,value] of Object.entries(fixture)){
+      previous[key]=process.env[key];process.env[key]=value;
+    }
+    globalThis.fetch=async (input,init)=>{
+      assert.equal(input.toString(),"https://challenges.cloudflare.com/turnstile/v0/siteverify");
+      assert.equal(init.body.get("secret"),"render-test");
+      return Response.json({success:true,action:"turnstile-spin-v1",hostname:"localhost"});
+    };
+    async function send(fullName){
+      const res=await postTalent({...validTalentPayload,email,fullName});
+      return {status:res.status,body:await res.json()};
+    }
+    const accepted={status:200,body:{ok:true}};
+    assert.deepEqual(await send("Original Profile"),accepted);
+    assert.deepEqual(await send("Duplicate Profile"),accepted);
+    await admin.query("UPDATE talent.profiles SET status='archived' WHERE lower(email)=$1",[email]);
+    assert.deepEqual(await send("Archived Profile"),accepted);
+    const {rows}=await admin.query("SELECT id,full_name,status FROM talent.profiles WHERE lower(email)=$1",[email]);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].status,"archived");
+    assert.equal(rows[0].full_name,"Original Profile");
+    assert.equal((await admin.query("SELECT count(*)::int AS n FROM analytics.job_outbox WHERE source_key=$1",["talent:"+rows[0].id+":followup"])).rows[0].n,1);
+  }finally{
+    globalThis.fetch=originalFetch;
+    for(const [key,value] of Object.entries(previous)){
+      if(value===undefined)delete process.env[key];else process.env[key]=value;
+    }
+    try{
+      await admin.query("DELETE FROM analytics.job_outbox WHERE payload->>'profileId' IN (SELECT id::text FROM talent.profiles WHERE lower(email)=$1)",[email]);
+      await admin.query("DELETE FROM talent.profiles WHERE lower(email)=$1",[email]);
+    }finally{await admin.end();}
+  }
+});

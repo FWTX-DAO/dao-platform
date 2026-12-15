@@ -7,7 +7,7 @@ This repository contains the public FWTX Talent Network questionnaire. The Next.
 ## Setup
 
 ```bash
-npm ci
+bun install --frozen-lockfile
 cp .env.example .env.local
 npm run dev
 ```
@@ -19,8 +19,8 @@ Set both PostgreSQL variables from `.env.example`; Cloudflare local development 
 Run these before committing:
 
 ```bash
-npm run check
-npx wrangler deploy --dry-run
+bun run check
+bun --bun wrangler deploy --dry-run
 ```
 
 ## Guardrails

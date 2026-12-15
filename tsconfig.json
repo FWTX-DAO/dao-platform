@@ -48,5 +48,5 @@
     "packages/**/*.ts",
     "drizzle.config.ts"
   ],
-  "exclude": ["**/node_modules", "**/.next", "**/.netlify", "**/.wrangler"]
+  "exclude": ["**/node_modules", "**/.next", "**/.netlify", "**/.wrangler", "apps/talent"]
 }

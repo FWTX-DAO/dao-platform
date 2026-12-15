@@ -2,7 +2,7 @@ import coreWebVitals from "eslint-config-next/core-web-vitals";
 
 const eslintConfig = [
   ...coreWebVitals,
-  { ignores: ["**/.next/**", "**/.netlify/**", "**/.wrangler/**", "**/next-env.d.ts"] },
+  { ignores: ["**/.next/**", "**/.netlify/**", "**/.wrangler/**", "**/next-env.d.ts", "apps/talent/dist/**", "apps/talent/.vinext/**", "apps/talent/worker-configuration.d.ts"] },
   { settings: { next: { rootDir: "apps/web/" } } },
   {
     rules: {

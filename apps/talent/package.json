@@ -1,20 +1,21 @@
 {
-  "name": "fort-worth-talent-network",
+  "name": "@dao/talent",
   "version": "0.1.0",
   "private": true,
   "description": "The public FWTX talent network questionnaire.",
   "engines": {
-    "node": ">=22.13.0"
+    "bun": "1.4.4",
+    "node": ">=24.22.1 <25"
   },
   "scripts": {
     "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
     "build": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "test": "bun run build && bun test ./tests/rendered-html.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm test",
-    "deploy": "npm run build && wrangler deploy"
+    "check": "bun run lint && bun run typecheck && bun run test",
+    "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
     "@shadcn/react": "^0.3.0",
@@ -22,7 +23,8 @@
     "pg": "^8.22.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@dao/shared": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.51.1",
@@ -41,5 +43,6 @@
     "vite": "^8.2.1",
     "wrangler": "^4.120.0"
   },
-  "type": "module"
+  "type": "module",
+  "packageManager": "bun@1.4.4"
 }

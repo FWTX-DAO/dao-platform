@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type TalentInputName, validateTalentInput } from "@/lib/talent-validation";
+import { type TalentInputName, validateTalentInput } from "./talent-validation";
 
 const optionalText = (max: number) =>
   z.preprocess(
@@ -47,3 +47,5 @@ export const talentSubmissionSchema = z.object({
 export function splitSkills(value: string) {
   return [...new Set(value.split(",").map((skill) => skill.trim()).filter(Boolean))].slice(0, 40);
 }
+
+export type TalentSubmission = z.infer<typeof talentSubmissionSchema>;

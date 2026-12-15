@@ -97,6 +97,16 @@ export const talentColumns = helper.columns([
           {row.original.fullName}
         </button>
         <p className="text-xs text-gray-500 truncate">{row.original.email}</p>
+        {row.original.talentLinked && (
+          <span className="mt-1 inline-flex rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">
+            Talent confirmed
+          </span>
+        )}
+        {row.original.githubLinked && (
+          <span className="ml-1 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs">
+            GitHub verified
+          </span>
+        )}
       </>
     ),
   }),

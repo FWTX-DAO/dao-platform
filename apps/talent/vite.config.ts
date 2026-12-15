@@ -23,6 +23,10 @@ export default defineConfig(async () => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         configPath: "./wrangler.jsonc",
+        // Set this at build time when provisioning a dedicated intake Hyperdrive.
+        config: process.env.TALENT_HYPERDRIVE_ID ? {
+          hyperdrive: [{binding:"HYPERDRIVE",id:process.env.TALENT_HYPERDRIVE_ID}],
+        } : undefined,
       }),
     ],
   };
