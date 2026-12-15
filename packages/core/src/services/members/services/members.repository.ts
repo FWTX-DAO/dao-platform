@@ -8,7 +8,7 @@ import {
   roles,
 } from "@core/database/schema";
 import { eq, and, desc, sql, like, or } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { generateId } from "@utils/id-generator";
 import type {
   UpdateMembershipInput,
   UpdateProfileInput,

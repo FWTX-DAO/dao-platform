@@ -117,8 +117,8 @@ async function token(overrides: Record<string, unknown> = {}) {
 }
 
 const { verifyAuthToken } = await import("@core/auth/privy");
-const ethereum = await import("@/app/api/ethereum/personal-sign/route");
-const solana = await import("@/app/api/solana/sign-message/route");
+const ethereum = await import("@core/platform/http/ethereum/personal-sign");
+const solana = await import("@core/platform/http/solana/sign-message");
 
 test("Privy verifies real ES256 signatures and returns the new SDK claim fields", async () => {
   const claims = await verifyAuthToken(await token());

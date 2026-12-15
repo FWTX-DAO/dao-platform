@@ -1,28 +1,28 @@
 "use server";
 
-import { requireMemberArea, requireAuth } from "@/app/_lib/auth";
-import { activitiesService } from "@services/activities";
-import { membersService } from "@services/members";
+import { runPlatformAction } from "@/app/_lib/platform-action";
 
 export async function getMyActivities(options?: {
   type?: string;
   limit?: number;
   offset?: number;
 }) {
-  const { user } = await requireAuth();
-  const member = await membersService.getMemberByUserId(user.id);
-  return activitiesService.getActivityFeed(member.id, options);
+  return runPlatformAction((client) =>
+    client.account.activities.getMyActivities({ options }),
+  );
 }
 
 export async function getPlatformFeed(limit?: number) {
-  await requireMemberArea();
-  return activitiesService.getPlatformFeed(limit);
+  return runPlatformAction((client) =>
+    client.account.activities.getPlatformFeed({ limit }),
+  );
 }
 
 export async function getMemberActivities(
   memberId: string,
   options?: { type?: string; limit?: number; offset?: number },
 ) {
-  await requireMemberArea();
-  return activitiesService.getActivityFeed(memberId, options);
+  return runPlatformAction((client) =>
+    client.account.activities.getMemberActivities({ memberId, options }),
+  );
 }

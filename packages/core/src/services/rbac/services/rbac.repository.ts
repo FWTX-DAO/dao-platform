@@ -6,7 +6,7 @@ import {
   memberRoles,
 } from "@core/database/schema";
 import { eq, and } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { generateId } from "@utils/id-generator";
 
 export class RbacRepository {
   async findAllRoles() {

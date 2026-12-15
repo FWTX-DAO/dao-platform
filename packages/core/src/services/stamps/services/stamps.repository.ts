@@ -1,7 +1,8 @@
 import { db, type Transaction } from "@core/database";
 import { passportStamps, members } from "@core/database/schema";
-import { eq, desc, inArray } from "drizzle-orm";
-import { generateId } from "@shared/utils";
+import { stampReversals } from "@core/database/platform/identity";
+import { and, notExists, eq, desc, inArray } from "drizzle-orm";
+import { generateId } from "@utils/id-generator";
 
 export class StampsRepository {
   async create(
@@ -43,7 +44,17 @@ export class StampsRepository {
     return db
       .select()
       .from(passportStamps)
-      .where(eq(passportStamps.memberId, memberId))
+      .where(
+        and(
+          eq(passportStamps.memberId, memberId),
+          notExists(
+            db
+              .select({ id: stampReversals.stampId })
+              .from(stampReversals)
+              .where(eq(stampReversals.stampId, passportStamps.id)),
+          ),
+        ),
+      )
       .orderBy(desc(passportStamps.createdAt))
       .limit(limit);
   }

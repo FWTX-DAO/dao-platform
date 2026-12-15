@@ -1,16 +1,15 @@
 "use server";
 
-import { requireAuth } from "@/app/_lib/auth";
-import { membersService } from "@services/members";
-import { subscriptionsService } from "@services/subscriptions";
+import { runPlatformAction } from "@/app/_lib/platform-action";
 
 export async function getSubscriptionTiers() {
-  return subscriptionsService.getActiveTiers();
+  return runPlatformAction((client) =>
+    client.account.subscriptions.getSubscriptionTiers({}),
+  );
 }
 
 export async function getActiveSubscription() {
-  const { user } = await requireAuth();
-  const member = await membersService.getOrCreateMember(user.id);
-  if (!member) return null;
-  return subscriptionsService.getActiveSubscription(member.id);
+  return runPlatformAction((client) =>
+    client.account.subscriptions.getActiveSubscription({}),
+  );
 }
