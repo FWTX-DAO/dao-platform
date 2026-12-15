@@ -33,7 +33,7 @@ The runner applies the feature in a transaction under an advisory lock, verifies
 
 ## Configure each target
 
-The three Workers belong to the Cloudflare account in `apps/talent/wrangler.jsonc`. Verify the active profile has access to that account before provisioning Hyperdrive.
+The three Workers belong to the Cloudflare account in `apps/talent/wrangler.jsonc`. Verify the active profile has access to that account before provisioning Hyperdrive. For verified GitHub connections, enable GitHub on the Privy app used by the public site and confirm a member can link an account. [Privy OAuth configuration](https://docs.privy.io/authentication/user-authentication/login-methods/oauth)
 
 | Target | Runtime settings and access |
 | --- | --- |
