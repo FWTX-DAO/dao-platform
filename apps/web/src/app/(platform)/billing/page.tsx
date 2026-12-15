@@ -23,6 +23,9 @@ export default function SubscriptionsPage() {
 
   const success = searchParams.get("success") === "true";
   const canceled = searchParams.get("canceled") === "true";
+  // Onboarding sends members here with their plan when checkout did not open.
+  const retryPlan =
+    searchParams.get("checkout") === "failed" ? searchParams.get("plan") : null;
 
   // Invalidate + poll caches when returning from Stripe checkout.
   // The webhook is async so the subscription may not be recorded yet on first fetch.
@@ -81,6 +84,36 @@ export default function SubscriptionsPage() {
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
           <p className="text-sm font-medium text-yellow-800">
             Checkout was canceled. You can try again whenever you&apos;re ready.
+          </p>
+        </div>
+      )}
+
+      {retryPlan && !subscription && !isLoading && (
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 flex items-center justify-between gap-4">
+          <p className="text-sm font-medium text-yellow-800">
+            Your profile is saved, but checkout didn&apos;t open. Continue to
+            finish your{" "}
+            {tiers.find((tier: any) => tier.id === retryPlan)?.displayName ??
+              "membership"}
+            .
+          </p>
+          <button
+            onClick={() => handleSelect(retryPlan)}
+            disabled={checkout.isPending}
+            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-violet-600 rounded-md hover:bg-violet-700 transition-colors disabled:opacity-50"
+          >
+            {checkout.isPending ? "Opening…" : "Continue to checkout"}
+          </button>
+        </div>
+      )}
+
+      {checkout.isError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4"
+        >
+          <p className="text-sm font-medium text-red-800">
+            Checkout couldn&apos;t open. Please try again in a moment.
           </p>
         </div>
       )}
