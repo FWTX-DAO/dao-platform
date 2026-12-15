@@ -6,6 +6,7 @@ import {
   type CreateTaskInput,
   editTaskInput,
   type versionedTask,
+  type transitionInput,
 } from "@dao/contract/work";
 import {
   taskDetail,
@@ -25,7 +26,13 @@ import {
   type StoredTask,
 } from "./repository";
 
-export type WorkActor = { memberId: string; permissions?: readonly string[] };
+import { applyTaskTransition } from "./workflow";
+
+export type WorkActor = {
+  kind?: "human" | "agent";
+  memberId: string;
+  permissions?: readonly string[];
+};
 type Versioned = z.infer<typeof versionedTask>;
 function requireSteward(board: BoardAccess) {
   if (board.role !== "steward")
@@ -222,6 +229,11 @@ export class WorkService {
       const id = await r.insertAttachment(task.id, this.actor.memberId, a);
       return r.change(task, {}, this.actor.memberId, "task." + a.kind, { id });
     });
+  }
+  async transition(input: z.infer<typeof transitionInput>) {
+    return this.mutateTask(input, (repo, board, task) =>
+      applyTaskTransition(repo, board, task, this.actor, input),
+    );
   }
   async reorder(input: z.infer<typeof reorderInput>) {
     return this.mutateTask(input, async (r, board, task) =>

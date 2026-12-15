@@ -6,6 +6,7 @@ import {
   createTaskInput,
   editTaskInput,
   taskRecord,
+  transitionInput,
   taskRef,
   workHome,
 } from "@dao/contract/work";
@@ -54,6 +55,11 @@ export const workRouter = {
     .input(attachInput)
     .output(taskRecord)
     .handler(({ context, input }) => context.work.attach(input)),
+  transition: workProcedure
+    .route({ method: "POST", path: "/work/tasks/{taskId}/transition" })
+    .input(transitionInput)
+    .output(taskRecord)
+    .handler(({ context, input }) => context.work.transition(input)),
   reorder: workProcedure
     .route({ method: "POST", path: "/work/tasks/{taskId}/position" })
     .input(reorderInput)

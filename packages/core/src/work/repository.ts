@@ -1,5 +1,9 @@
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import {
+  enrollments,
+  memberSkills,
+  skills,
+  taskLeases,
   boards,
   boardEvents,
   boardMembers,
@@ -16,6 +20,7 @@ import {
 import type { Transaction } from "@core/database";
 import { boardRole, taskRecord, type BoardRole } from "@dao/contract/work";
 import { NotFoundError, ValidationError } from "@core/errors";
+import { awardPoints } from "@core/database/points";
 import { generateId } from "@utils/id-generator";
 
 export type Board = typeof boards.$inferSelect;
@@ -315,6 +320,83 @@ export class WorkRepository {
         target: [boardMembers.boardId, boardMembers.memberId],
         set: { role },
       });
+  }
+  async completedCourse(courseId: string, memberId: string) {
+    return !!(
+      await this.tx
+        .select({ id: enrollments.courseId })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.courseId, courseId),
+            eq(enrollments.memberId, memberId),
+            sql`${enrollments.completedAt} is not null`,
+          ),
+        )
+    ).length;
+  }
+  async review(
+    task: StoredTask,
+    reviewerMemberId: string,
+    decision: "approved" | "changes_requested",
+    feedback?: string,
+  ) {
+    await this.tx
+      .insert(taskReviews)
+      .values({
+        id: generateId(),
+        taskId: task.id,
+        version: task.version,
+        ownerMemberId: task.ownerMemberId,
+        reviewerMemberId,
+        decision,
+        feedback,
+      });
+  }
+  async awardCompletion(task: StoredTask, reviewer: string) {
+    // Taking both member locks in ID order also serializes approvals across boards.
+    const awards = [
+      {
+        memberId: task.ownerMemberId,
+        kind: "task_completed",
+        sourceKey: "task:" + task.id + ":done",
+        points: task.rewardPoints,
+      },
+      {
+        memberId: reviewer,
+        kind: "task_reviewed",
+        sourceKey: "task:" + task.id + ":review",
+        points: 3,
+      },
+    ];
+    for (const award of awards.sort((a, b) =>
+      a.memberId < b.memberId ? -1 : 1,
+    ))
+      await awardPoints(this.tx, {
+        ...award,
+        resourceType: "task",
+        resourceId: task.id,
+      });
+    for (const slug of [...new Set(task.skillSlugs)].sort()) {
+      await this.tx
+        .insert(skills)
+        .values({ slug, name: slug.replaceAll("-", " ") })
+        .onConflictDoNothing();
+      await this.tx
+        .insert(memberSkills)
+        .values({
+          memberId: task.ownerMemberId,
+          skillSlug: slug,
+          sourceKey: "task:" + task.id + ":done",
+        })
+        .onConflictDoNothing();
+    }
+  }
+  async closeLeases(taskId: string) {
+    await this.tx
+      .update(taskLeases)
+      .set({ releasedAt: new Date() })
+      .where(and(eq(taskLeases.taskId, taskId), isNull(taskLeases.releasedAt)));
   }
   async insertAttachment(
     taskId: string,

@@ -178,4 +178,212 @@ describe.skipIf(!baseUrl)("Work boards", () => {
       }),
     ).rejects.toThrow("destination column");
   });
+  test("serializes gated claims and approvals, retains exactly one owner and awards both humans once", async () => {
+    await seedBoards(fixture.db, email);
+    const courseId = generateId();
+    await fixture.pool.query(
+      "insert into learn.courses(id,slug,title,summary,source_id,source_revision,license,attribution,source_url,status) values($1,$1,'Course','Course','source','revision','MIT','DAO','https://example.test','published')",
+      [courseId],
+    );
+    const gated = await steward.create({
+      requestId: generateId(),
+      board: "dao-ops",
+      title: "Review a report",
+      requiredCourseId: courseId,
+      rewardPoints: 47,
+      skillSlugs: ["analysis"],
+      agentEligible: true,
+    });
+    const ready = await steward.transition({
+      taskId: gated.id,
+      version: 1,
+      command: "ready",
+    });
+    await expect(
+      contributor.transition({
+        taskId: gated.id,
+        version: ready.version,
+        command: "claim",
+      }),
+    ).rejects.toThrow("unavailable");
+    await expect(
+      steward.transition({
+        taskId: gated.id,
+        version: ready.version,
+        command: "start",
+      }),
+    ).rejects.toThrow("Complete the required course");
+    const open = await steward.edit({
+      taskId: gated.id,
+      version: ready.version,
+      changes: { openForClaim: true },
+    });
+    await expect(
+      contributor.transition({
+        taskId: gated.id,
+        version: open.version,
+        command: "claim",
+      }),
+    ).rejects.toThrow("Complete the required course");
+    for (const recipient of [alice, bob])
+      await fixture.pool.query(
+        "insert into learn.enrollments(course_id,member_id,completed_at) values($1,$2,now())",
+        [courseId, recipient],
+      );
+    const racers = [
+      contributor,
+      new WorkService(fixture.db, { memberId: bob }),
+    ];
+    const claims = await Promise.allSettled(
+      racers.map((s) =>
+        s.transition({
+          taskId: gated.id,
+          version: open.version,
+          command: "claim",
+        }),
+      ),
+    );
+    expect(claims.filter((c) => c.status === "fulfilled")).toHaveLength(1);
+    expect(claims.find((c) => c.status === "rejected")).toMatchObject({
+      reason: { statusCode: 409 },
+    });
+    const claimed = (await steward.detail(gated.id)).task;
+    const winner = racers.find(
+      (s) => s.actor.memberId === claimed.ownerMemberId,
+    )!;
+    const released = await winner.transition({
+      taskId: gated.id,
+      version: claimed.version,
+      command: "release",
+    });
+    expect(released.openForClaim).toBe(true);
+    const worker = racers.find((s) => s !== winner)!;
+    const second = await worker.transition({
+      taskId: gated.id,
+      version: released.version,
+      command: "claim",
+    });
+    const submitted = await worker.transition({
+      taskId: gated.id,
+      version: second.version,
+      command: "submit",
+      note: "Validated report against fixture",
+    });
+    await steward.setMemberRole({
+      board: "dao-ops",
+      memberId: worker.actor.memberId,
+      role: "steward",
+    });
+    await expect(
+      worker.transition({
+        taskId: gated.id,
+        version: submitted.version,
+        command: "approve",
+      }),
+    ).rejects.toThrow("unavailable");
+    const agent = new WorkService(fixture.db, {
+      memberId: stewardId,
+      kind: "agent",
+    });
+    await expect(
+      agent.transition({
+        taskId: gated.id,
+        version: submitted.version,
+        command: "approve",
+      }),
+    ).rejects.toThrow("human");
+    const revised = await steward.transition({
+      taskId: gated.id,
+      version: submitted.version,
+      command: "request_changes",
+      note: "Add one sample",
+    });
+    expect(revised.status).toBe("in_progress");
+    const final = await worker.transition({
+      taskId: gated.id,
+      version: revised.version,
+      command: "submit",
+      note: "Added second sample",
+    });
+    const review = () =>
+      steward.transition({
+        taskId: gated.id,
+        version: final.version,
+        command: "approve",
+      });
+    const decisions = await Promise.allSettled([review(), review()]);
+    expect(decisions.filter((c) => c.status === "fulfilled")).toHaveLength(1);
+    expect(decisions.find((c) => c.status === "rejected")).toMatchObject({
+      reason: { statusCode: 409 },
+    });
+    const detail = await steward.detail(gated.id);
+    expect(detail.task.status).toBe("done");
+    expect(detail.evidence).toHaveLength(2);
+    expect(detail.reviews.map((r) => r.decision)).toEqual([
+      "changes_requested",
+      "approved",
+    ]);
+    expect(
+      detail.assignments.filter((a) => !a.endedAt).map((a) => a.memberId),
+    ).toEqual([worker.actor.memberId]);
+    expect(
+      (
+        await fixture.pool.query(
+          "select member_id,points from public.point_awards where resource_id=$1 order by points",
+          [gated.id],
+        )
+      ).rows,
+    ).toEqual([
+      { member_id: stewardId, points: 3 },
+      { member_id: worker.actor.memberId, points: 47 },
+    ]);
+    expect(
+      (
+        await fixture.pool.query(
+          "select member_id,skill_slug from public.member_skills where source_key=$1",
+          ["task:" + gated.id + ":done"],
+        )
+      ).rows,
+    ).toEqual([{ member_id: worker.actor.memberId, skill_slug: "analysis" }]);
+    expect(
+      (await fixture.pool.query("select * from analytics.ledger_drift"))
+        .rowCount,
+    ).toBe(0);
+  });
+  test("reorders tasks by fractional position and limits cancellation to stewards", async () => {
+    await seedBoards(fixture.db, email);
+    const make = (title: string) =>
+      steward.create({ requestId: generateId(), board: "research", title });
+    const first = await make("1"),
+      next = await make("2"),
+      last = await make("3");
+    const middle = await steward.reorder({
+      taskId: last.id,
+      version: last.version,
+      beforeTaskId: next.id,
+    });
+    expect(Number(middle.position)).toBeGreaterThan(Number(first.position));
+    expect(Number(middle.position)).toBeLessThan(Number(next.position));
+    await steward.setMemberRole({
+      board: "research",
+      memberId: alice,
+      role: "contributor",
+    });
+    await expect(
+      contributor.transition({
+        taskId: last.id,
+        version: middle.version,
+        command: "cancel",
+      }),
+    ).rejects.toThrow("unavailable");
+    expect(
+      (
+        await steward.transition({
+          taskId: last.id,
+          version: middle.version,
+          command: "cancel",
+        })
+      ).status,
+    ).toBe("cancelled");
+  });
 });
