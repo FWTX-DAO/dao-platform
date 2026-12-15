@@ -43,8 +43,16 @@ Baseline `180583e` · Bun **1.4.4** · Follow `AGENTS.md` during the move from a
 
 ## Release
 
-- [ ] **R1 · Integrate** (C2, L1, L3, L4, M2, M3, P2, P3) Verify parity for 82 actions, 10 data routes and direct reads before removing web DB access. Wire sidebar, My tasks, Continue learning and monthly points. Update repo guidance and env examples. Run `bun run lint`, `bun test` with disposable `DAO_TEST_DATABASE_URL`, `bun run build`, Worker dry-run and Netlify preview.
-- [ ] **R2 · Acceptance** (R1) Test desktop and mobile. An observer finishes C1 and sees a stamp. After upgrade the same member creates from both views, claims gated work, submits and receives one award after independent review. Confirm the approved retention and rewards (course 25, task 0–500, independent review 3). Rehearse migration on production-equivalent Postgres.
+- [x] **R1 · Integrate** (C2, L1, L3, L4, M2, M3, P2, P3) Verify parity for 82 actions, 10 data routes and direct reads before removing web DB access. Wire sidebar, My tasks, Continue learning and monthly points. Update repo guidance and env examples. Run `bun run lint`, `bun test` with disposable `DAO_TEST_DATABASE_URL`, `bun run build`, Worker dry-run and Netlify preview.
+- [x] **R2 · Acceptance** (R1) Test desktop and mobile. An observer finishes C1 and sees a stamp. After upgrade the same member creates from both views, claims gated work, submits and receives one award after independent review. Confirm the approved retention and rewards (course 25, task 0–500, independent review 3). Rehearse migration on production-equivalent Postgres.
 - [ ] **R3 · Ship** (R2) Release owner pauses auto-publish. Review `bun run db:feature-migration --feature=platform`, apply with matching `--apply --sha256=… --target=…`. Verify the outbox grants and job schedule. Never use `db:push` or `db:migrate` while the journal is unreconciled. Deploy jobs → API → new Stripe webhook → Talent → web. Sync courses, seed boards and verify both views, LMS, Stripe, access and zero ledger drift. Retire the old webhook and Netlify DB secret after checks pass. Resume publishing. On failure restore prior builds, webhook and secrets, retain additive schema and reconcile points.
+
+### Production handoff · December 14, 2026
+
+The guarded migration `0005_platform.sql` was applied to PlanetScale `dao-prod/main` after restoring the pre-release backup to a temporary branch and rehearsing the same SQL there. Its SHA-256 is `ef1bcfc502e1bbbd831d398aa9b43f692e6fb1c3348c9d343bc6d85b413be7dd`. The recovery branch was removed after verification. The legacy points bridge is active. Resume with the Worker deployment steps in the [release playbook](PLATFORM_RELEASE.md).
+
+Production readback found 62 reconciled member balances, four boards, 16 steward-owned Curriculum tasks and eight active lessons for **AI Agents in the Terminal**. The production web release is pinned pending authorization to the Cloudflare account that owns Talent. Worker deployment, the Stripe endpoint transition, public signed-in checks and Netlify cutover remain open.
+
+Release acceptance passed 199 platform tests and 19 Talent tests. Desktop and mobile Chromium used signed fixture identities to exercise course completion, transcript privacy, gated work, a concurrent move returning 409, reconnect, independent approval, scoped agent keys and revocation. The member and reviewer each received their award once. The immutable Netlify candidate served the landing page and redirected unauthenticated Learn and Work requests.
 
 **Later** — GitHub issue/PR sync, mentor pairing, placements with consent and Wallet passes. Exclude HackFW, hackathon apps and `dfw-build`.

@@ -1,5 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
+  "account_id": "27d1f608c06ff50311a707dd28f2daf8",
   "name": "fwtx-dao-platform-jobs",
   "main": "./src/index.ts",
   "tsconfig": "../../tsconfig.json",

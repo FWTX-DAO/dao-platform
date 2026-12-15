@@ -33,6 +33,8 @@ The runner applies the feature in a transaction under an advisory lock, verifies
 
 ## Configure each target
 
+The three Workers belong to the Cloudflare account in `apps/talent/wrangler.jsonc`. Verify the active profile has access to that account before provisioning Hyperdrive.
+
 | Target | Runtime settings and access |
 | --- | --- |
 | Netlify web | Set `NEXT_PUBLIC_PRIVY_APP_ID`, `NEXT_PUBLIC_APP_URL` and `API_ORIGIN` in the production build/function environment. The web build uses the API origin to allow the board WebSocket connection. Retain the configured public session signer ID and CSP mode. |
