@@ -117,6 +117,8 @@ export async function consolidateBoards(
 if (import.meta.main) {
   try {
     const apply = process.argv.includes("--apply");
+    const target = new URL(process.env.DATABASE_URL ?? "");
+    console.log(`Target database: ${target.hostname}${target.pathname}`);
     const result = await consolidateBoards(
       db,
       process.env.BOARD_STEWARD_EMAIL ?? "",
