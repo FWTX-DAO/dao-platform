@@ -1,6 +1,16 @@
-import { Video, ArrowUpRight, Phone } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, CalendarPlus, Phone, Video } from "lucide-react";
+import { requireAuth } from "@/app/_lib/auth";
+import {
+  canJoinRoundtable,
+  googleCalendarUrl,
+  roundtableMeeting,
+} from "@/app/_lib/roundtable";
 
-export function WeeklyRoundtable() {
+export async function WeeklyRoundtable() {
+  const { access } = await requireAuth();
+  const canJoin = canJoinRoundtable(access);
+  const meeting = canJoin ? roundtableMeeting() : null;
   return (
     <section
       aria-labelledby="roundtable-title"
@@ -16,7 +26,7 @@ export function WeeklyRoundtable() {
               id="roundtable-title"
               className="text-lg font-semibold text-gray-900"
             >
-              Weekly Roundtable
+              DAO Roundtable
             </h2>
             <p className="mt-1 text-sm text-gray-600">
               Wednesdays, 12–1 pm Central · Fort Worth DAO
@@ -26,39 +36,79 @@ export function WeeklyRoundtable() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <details className="text-sm text-gray-600">
-            <summary className="min-h-11 cursor-pointer content-center rounded-sm focus-visible:outline-2 focus-visible:outline-violet-600">
-              Join by phone
-            </summary>
-            <div className="space-y-1 py-2">
-              <a
-                className="inline-flex items-center gap-2 text-violet-600 underline"
-                href="tel:+16363242768"
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" /> +1 636-324-2768
-              </a>
-              <p>PIN: 516 761 226#</p>
-              <a
-                className="block text-violet-600 underline"
-                href="https://tel.meet/ezt-uxsc-kwm?pin=7319286365734"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                More phone numbers
-              </a>
-            </div>
-          </details>
-          <a
-            href="https://meet.google.com/ezt-uxsc-kwm"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
-          >
-            Join Google Meet{" "}
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </div>
+        {meeting ? (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <details className="text-sm text-gray-600">
+              <summary className="min-h-11 cursor-pointer content-center rounded-sm focus-visible:outline-2 focus-visible:outline-violet-600">
+                Join by phone
+              </summary>
+              <div className="space-y-1 py-2">
+                <a
+                  className="inline-flex items-center gap-2 text-violet-600 underline"
+                  href={`tel:${meeting.phone.replace(/[^+\d]/g, "")}`}
+                >
+                  <Phone className="h-4 w-4" aria-hidden="true" />{" "}
+                  {meeting.phone}
+                </a>
+                <p>PIN: {meeting.pin}</p>
+                <a
+                  className="block text-violet-600 underline"
+                  href={meeting.phonesUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  More phone numbers
+                </a>
+              </div>
+            </details>
+            <details className="text-sm text-gray-600">
+              <summary className="min-h-11 cursor-pointer content-center rounded-sm focus-visible:outline-2 focus-visible:outline-violet-600">
+                <CalendarPlus
+                  className="mr-1 inline h-4 w-4"
+                  aria-hidden="true"
+                />{" "}
+                Add to calendar
+              </summary>
+              <div className="space-y-1 py-2">
+                <a
+                  className="block text-violet-600 underline"
+                  href={googleCalendarUrl(meeting)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Google Calendar
+                </a>
+                <a
+                  className="block text-violet-600 underline"
+                  href="/dashboard/roundtable.ics"
+                  download="dao-roundtable.ics"
+                >
+                  Apple or Outlook (.ics)
+                </a>
+              </div>
+            </details>
+            <a
+              href={meeting.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            >
+              Join Google Meet{" "}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        ) : canJoin ? (
+          <p className="text-sm text-gray-600">
+            Joining details are temporarily unavailable.
+          </p>
+        ) : (
+          <p className="text-sm text-gray-600">
+            Joining is open to paid members.{" "}
+            <Link href="/billing" className="text-violet-600 underline">
+              See membership plans
+            </Link>
+          </p>
+        )}
       </div>
     </section>
   );
